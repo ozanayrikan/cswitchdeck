@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for every Shiftdeck window",
+  "description": "Capability for every CSwitchDeck window",
   "windows": [
     "main",
     "deck-*"

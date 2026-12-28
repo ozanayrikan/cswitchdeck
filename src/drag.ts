@@ -2,7 +2,7 @@ import type { DragEvent } from "react";
 
 export type Dragged = { kind: "session" | "card" | "project"; id: string };
 
-const PREFIX = "shiftdeck:";
+const PREFIX = "cswitchdeck:";
 
 export function startDrag(event: DragEvent, dragged: Dragged) {
   event.dataTransfer.setData("text/plain", `${PREFIX}${dragged.kind}:${dragged.id}`);

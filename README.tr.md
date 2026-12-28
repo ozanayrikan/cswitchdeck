@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/logo.png" width="120" alt="Shiftdeck logosu">
+  <img src="docs/logo.png" width="120" alt="CSwitchDeck logosu">
 </p>
 
-<h1 align="center">Shiftdeck</h1>
+<h1 align="center">CSwitchDeck</h1>
 
 <p align="center"><strong>Birden fazla hesap, otomatik hesap geçişi ve yan yana oturumlarla Claude Code için masaüstü uygulaması (arayüz).</strong></p>
 
@@ -58,7 +58,7 @@
 
 Hesapları adlandırmak, girişi yenilemek, bir hesabı geçişin dışında tutmak ve hangi kullanımda geçileceğini seçmek de oradadır.
 Giriş, uygulamanın içindeki bir terminalde [`cswap`](https://github.com/realiti4/claude-swap) ile yapılır.
-**Shiftdeck giriş bilgilerini saklamaz, kayıtlı olanları okumaz.**
+**CSwitchDeck giriş bilgilerini saklamaz, kayıtlı olanları okumaz.**
 
 <p align="center">
   <img src="docs/settings.png" width="820" alt="Hesapları ve kullanımlarını gösteren ayarlar ekranı">
@@ -72,7 +72,7 @@ Giriş, uygulamanın içindeki bir terminalde [`cswap`](https://github.com/reali
 
 ### 2. Hesaplar için cswap
 
-[`cswap`](https://github.com/realiti4/claude-swap) Shiftdeck'in içinde gelmez; hesapları tutan ve aralarında geçen, ayrı bir açık kaynak programdır.
+[`cswap`](https://github.com/realiti4/claude-swap) CSwitchDeck'in içinde gelmez; hesapları tutan ve aralarında geçen, ayrı bir açık kaynak programdır.
 En kolay yolu [uv](https://docs.astral.sh/uv/getting-started/installation/) ile kurmaktır; gereken Python'u da uv getirir:
 
 | Sistem | uv kurulumu |
@@ -90,13 +90,13 @@ cswap add                     # giriş yapmış olduğun hesabı ekler
 
 Öteki hesapları sonra uygulamanın ayarlarından eklersin. `cswap upgrade` onu günceller. Eksik bir şey varsa başlangıç ekranı söyler.
 
-### 3. Shiftdeck
+### 3. CSwitchDeck
 
 Henüz indirilecek hazır paket yok. Kaynaktan derle:
 
 ```bash
-git clone https://github.com/ozanayrikan/shiftdeck
-cd shiftdeck
+git clone https://github.com/ozanayrikan/cswitchdeck
+cd cswitchdeck
 pnpm install
 pnpm tauri build
 ```
@@ -113,13 +113,13 @@ Bunun için [Rust](https://rustup.rs), Node.js, [pnpm](https://pnpm.io) ve
 | Rust | Süreçleri başlatır, kayıtlı sohbetleri okur ve arar, terminalleri ve tarayıcı panelini çalıştırır |
 | React | Hepsini gösterir |
 
-- **Otomatik modda** `claude` etkin hesapla açılır. Shiftdeck dakikada bir `cswap auto --once` ile geçmek gerekip gerekmediğini sorar. Terminalde
+- **Otomatik modda** `claude` etkin hesapla açılır. CSwitchDeck dakikada bir `cswap auto --once` ile geçmek gerekip gerekmediğini sorar. Terminalde
   `cswap auto` açık tutman gerekmez; açıksa da çakışmazlar.
 - **Tek hesaba bağlı sohbet** `cswap run N` ile çalışır. O hesap aynı zamanda etkin hesapsa `cswap` düz `claude` açar; sonraki bir geçiş bu sohbeti de etkiler.
 - Sohbetler Claude Code'un tuttuğu yerde, `~/.claude/projects` altındadır. Başka hesapta başlamış bir sohbet yeniden açılınca önce sana sorulur; otomatik moddaki sohbet geçişi izler.
 - Ajan tarayıcı paneline ve grafiklere kendi sürecinin JSON kanalından ulaşır. Ağ kapısı açılmaz ve izin kuralları geçerlidir.
 - Dosyalar hiçbir zaman çalıştırılmaz: tıklayınca betikler metin düzenleyicide açılır, programlar klasöründe gösterilir.
-- Projesiz sohbetler `~/Shiftdeck` klasöründe çalışır.
+- Projesiz sohbetler `~/CSwitchDeck` klasöründe çalışır.
 
 ## Bilinen sınırlar
 
@@ -150,4 +150,4 @@ memnuniyetle karşılanır. Bir test, hiçbir dilde eksik metin kalmadığını 
 
 ## Lisans
 
-[MIT](LICENSE). Shiftdeck bağımsız bir projedir; Anthropic ile bağlantılı değildir ve onun tarafından desteklenmez. Claude ve Claude Code, Anthropic'in ticari markalarıdır.
+[MIT](LICENSE). CSwitchDeck bağımsız bir projedir; Anthropic ile bağlantılı değildir ve onun tarafından desteklenmez. Claude ve Claude Code, Anthropic'in ticari markalarıdır.

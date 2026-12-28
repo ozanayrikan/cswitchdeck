@@ -120,8 +120,8 @@ impl Processes {
             {
                 match line {
                     Ok(line) if line.starts_with('{') => on_line(Event::Line(line)),
-                    Ok(line) => eprintln!("shiftdeck: unexpected output: {line}"),
-                    Err(e) => return eprintln!("shiftdeck: reading output: {e}"),
+                    Ok(line) => eprintln!("cswitchdeck: unexpected output: {line}"),
+                    Err(e) => return eprintln!("cswitchdeck: reading output: {e}"),
                 }
             }
         });
@@ -130,7 +130,7 @@ impl Processes {
             if let Some(mut stderr) = stderr
                 && let Err(e) = stderr.read_to_end(&mut bytes)
             {
-                eprintln!("shiftdeck: reading errors: {e}");
+                eprintln!("cswitchdeck: reading errors: {e}");
             }
             String::from_utf8_lossy(&bytes).trim().to_owned()
         });
@@ -139,12 +139,12 @@ impl Processes {
         let id = id.to_owned();
         std::thread::spawn(move || {
             let code = wait(child, &stdin, &stop_requests).unwrap_or_else(|e| {
-                eprintln!("shiftdeck: waiting for {id} failed: {e}");
+                eprintln!("cswitchdeck: waiting for {id} failed: {e}");
                 -1
             });
             lock(&processes.0).running.remove(&id);
             if output.join().is_err() {
-                eprintln!("shiftdeck: the output thread of {id} panicked");
+                eprintln!("cswitchdeck: the output thread of {id} panicked");
             }
             let stderr = errors.join().unwrap_or_default();
             on_event(Event::Exit { code, stderr });
@@ -281,7 +281,7 @@ fn wait(
                     if let Some(mut stdin) = lock(&stdin).take()
                         && let Err(e) = write_line(&mut stdin, INTERRUPT)
                     {
-                        eprintln!("shiftdeck: interrupting a session: {e}");
+                        eprintln!("cswitchdeck: interrupting a session: {e}");
                     }
                 });
             }

@@ -150,9 +150,9 @@ it("moves a session to another project and leaves out removed ones", () => {
 });
 
 it("lists the place for chats without a project under its own name", () => {
-  const named = (looks: Looks) => groupByProject([], ["/h/Shiftdeck"], withScratch(looks, "/h/Shiftdeck"))[0]?.name;
+  const named = (looks: Looks) => groupByProject([], ["/h/CSwitchDeck"], withScratch(looks, "/h/CSwitchDeck"))[0]?.name;
   expect(named({})).toBe("Projesiz");
-  expect(named({ "/h/Shiftdeck": { name: "Deneme" } })).toBe("Deneme");
+  expect(named({ "/h/CSwitchDeck": { name: "Deneme" } })).toBe("Deneme");
 });
 
 const holder = (number: number, change: Partial<Account> = {}): Account => ({

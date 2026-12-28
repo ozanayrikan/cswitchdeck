@@ -1,4 +1,4 @@
-//! The programs that Shiftdeck runs: where they are and which version.
+//! The programs that CSwitchDeck runs: where they are and which version.
 
 use std::process::Command;
 use std::time::Duration;

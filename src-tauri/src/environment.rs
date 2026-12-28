@@ -41,7 +41,7 @@ pub fn search_path() -> Result<OsString, String> {
             .clone()),
         // Not remembered: a shell that was slow once may answer next time.
         Err(reason) => {
-            eprintln!("shiftdeck: using the inherited PATH: {reason}");
+            eprintln!("cswitchdeck: using the inherited PATH: {reason}");
             Ok(launch::extend_path(&inherited, &home))
         }
     }
@@ -53,7 +53,7 @@ fn shell_path() -> Result<OsString, String> {
     use std::sync::mpsc;
     use std::time::Duration;
 
-    const MARK: &str = "__SHIFTDECK_PATH__";
+    const MARK: &str = "__CSWITCHDECK_PATH__";
     let shell = std::env::var_os("SHELL").ok_or("SHELL is not set")?;
     let (sender, receiver) = mpsc::channel();
     std::thread::spawn(move || {

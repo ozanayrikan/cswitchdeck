@@ -1,4 +1,4 @@
-//! Account list and switching, delegated to the `cswap` CLI. Shiftdeck never
+//! Account list and switching, delegated to the `cswap` CLI. CSwitchDeck never
 //! reads or stores credentials itself.
 
 use std::collections::HashMap;
@@ -244,7 +244,7 @@ pub fn output_within(command: &mut Command, timeout: Duration) -> Result<Output,
         std::thread::spawn(move || {
             let mut bytes = Vec::new();
             if let Err(e) = pipe.read_to_end(&mut bytes) {
-                eprintln!("shiftdeck: reading cswap output: {e}");
+                eprintln!("cswitchdeck: reading cswap output: {e}");
             }
             bytes
         })

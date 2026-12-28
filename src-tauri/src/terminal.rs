@@ -121,14 +121,14 @@ impl Terminals {
                     Ok(length) => on_output(Some(&buffer[..length])),
                     Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
                     Err(e) => {
-                        eprintln!("shiftdeck: reading a terminal: {e}");
+                        eprintln!("cswitchdeck: reading a terminal: {e}");
                         break;
                     }
                 }
             }
             terminals.lock().open.remove(&id);
             if let Err(e) = child.wait() {
-                eprintln!("shiftdeck: waiting for a shell: {e}");
+                eprintln!("cswitchdeck: waiting for a shell: {e}");
             }
             on_output(None);
         });

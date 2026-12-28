@@ -82,7 +82,7 @@ async fn set_switch_rule(key: String, value: Option<String>) -> Result<(), Strin
     blocking(move || accounts::set_rule(&key, value.as_deref())).await
 }
 
-/// The programs that Shiftdeck needs, installed or not.
+/// The programs that CSwitchDeck needs, installed or not.
 #[tauri::command]
 async fn list_tools() -> Result<Vec<tools::Tool>, String> {
     blocking(tools::list).await
@@ -402,12 +402,23 @@ struct Scratch {
     is_new: bool,
 }
 
+/// Chats belong to the folder they ran in, so one from before the app got its
+/// present name stays in use.
+fn scratch_path(home: &Path) -> PathBuf {
+    let earlier = home.join("Shiftdeck");
+    if earlier.is_dir() {
+        earlier
+    } else {
+        home.join("CSwitchDeck")
+    }
+}
+
 /// The folder for chats without a project, made when it is not there.
 #[tauri::command]
 async fn scratch_folder() -> Result<Scratch, String> {
     blocking(|| {
         let home = std::env::home_dir().ok_or("Ev dizini bulunamadı.")?;
-        let path = home.join("Shiftdeck");
+        let path = scratch_path(&home);
         match std::fs::create_dir(&path) {
             Ok(()) => Ok(Scratch { path, is_new: true }),
             Err(_) if path.is_dir() => Ok(Scratch {
@@ -533,7 +544,7 @@ async fn browser_close(app: AppHandle, id: String) -> Result<(), String> {
 async fn open_window(app: AppHandle) -> Result<(), String> {
     let label = format!("deck-{}", uuid::Uuid::new_v4());
     let builder = WebviewWindowBuilder::new(&app, label, WebviewUrl::App("index.html".into()))
-        .title("Shiftdeck")
+        .title("CSwitchDeck")
         .inner_size(1280.0, 800.0)
         // The native handler blocks drag and drop inside the page on Windows.
         // Chats go on and give notice while the window is behind others.
@@ -559,11 +570,11 @@ fn install_menu(app: &AppHandle) -> tauri::Result<()> {
     let quit = MenuItem::with_id(
         app,
         "quit",
-        texts.get("Shiftdeck'ten Çık"),
+        texts.get("CSwitchDeck'ten Çık"),
         true,
         Some("Cmd+Q"),
     )?;
-    let application = SubmenuBuilder::new(app, "Shiftdeck")
+    let application = SubmenuBuilder::new(app, "CSwitchDeck")
         .about(None)
         .separator()
         .hide()
@@ -616,7 +627,7 @@ fn quit_after_asking(app: &AppHandle) {
                 .replace("{0}", &running.to_string())
                 .replace("{1}", &waiting.to_string()),
         )
-        .title(texts.get("Shiftdeck'ten çıkılsın mı?"))
+        .title(texts.get("CSwitchDeck'ten çıkılsın mı?"))
         .kind(MessageDialogKind::Warning)
         .buttons(MessageDialogButtons::OkCancelCustom(
             texts.get("Çık"),
@@ -655,7 +666,7 @@ pub fn run() {
             let handle = app.handle().clone();
             app.manage(AutoSwitch::start(accounts::check_limits, move |report| {
                 if let Err(e) = handle.emit("auto-switch", report) {
-                    eprintln!("shiftdeck: {e}");
+                    eprintln!("cswitchdeck: {e}");
                 }
             }));
             Ok(())
@@ -716,7 +727,7 @@ pub fn run() {
             if let RunEvent::Exit = event {
                 terminals_at_exit.close_all();
                 if let Err(e) = at_exit.stop_all() {
-                    eprintln!("shiftdeck: {e}");
+                    eprintln!("cswitchdeck: {e}");
                 }
             }
         });
@@ -724,7 +735,15 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::Waiting;
+    use super::{Waiting, scratch_path};
+
+    #[test]
+    fn keeps_the_earlier_folder_for_chats_without_a_project() {
+        let home = tempfile::tempdir().unwrap();
+        assert_eq!(scratch_path(home.path()), home.path().join("CSwitchDeck"));
+        std::fs::create_dir(home.path().join("Shiftdeck")).unwrap();
+        assert_eq!(scratch_path(home.path()), home.path().join("Shiftdeck"));
+    }
 
     #[test]
     fn forgets_waiting_messages_of_a_closed_window() {

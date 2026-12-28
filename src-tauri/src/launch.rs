@@ -30,7 +30,7 @@ const STREAM_ARGS: [&str; 16] = [
     GUIDE,
 ];
 
-const GUIDE: &str = "This conversation is shown in Shiftdeck, a desktop app with a browser panel \
+const GUIDE: &str = "This conversation is shown in CSwitchDeck, a desktop app with a browser panel \
 beside it. Whenever a web page has to be opened, read, tested or operated, use the \
 mcp__shiftdeck__browser_* tools; do not use, suggest or mention browser extensions or other \
 browsers for it. Show numbers that are clearer as a picture with mcp__shiftdeck__show_chart, and \

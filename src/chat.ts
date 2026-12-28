@@ -489,7 +489,7 @@ export class Chat {
       return;
     }
     if (subtype === "can_use_tool" || !this.process) return;
-    const error = `Shiftdeck does not support ${String(subtype)}`;
+    const error = `CSwitchDeck does not support ${String(subtype)}`;
     api
       .sendToSession(this.process, {
         type: "control_response",

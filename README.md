@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/logo.png" width="120" alt="Shiftdeck logo">
+  <img src="docs/logo.png" width="120" alt="CSwitchDeck logo">
 </p>
 
-<h1 align="center">Shiftdeck</h1>
+<h1 align="center">CSwitchDeck</h1>
 
 <p align="center"><strong>A desktop app (GUI) for Claude Code with multiple accounts, automatic account switching and parallel sessions.</strong></p>
 
@@ -58,7 +58,7 @@ Open **Settings** with the button at the foot of the sidebar or `Ctrl/Cmd+,`.
 
 There you also rename accounts, renew a sign-in, leave an account out of switching, and set at which usage to switch.
 Signing in happens in a terminal inside the app, run by [`cswap`](https://github.com/realiti4/claude-swap).
-**Shiftdeck does not store credentials and does not read the stored ones.**
+**CSwitchDeck does not store credentials and does not read the stored ones.**
 
 <p align="center">
   <img src="docs/settings.png" width="820" alt="Settings with accounts and their usage">
@@ -72,7 +72,7 @@ Install it as [its documentation](https://code.claude.com/docs) says, and sign i
 
 ### 2. cswap, for the accounts
 
-Shiftdeck does not contain [`cswap`](https://github.com/realiti4/claude-swap); it is a separate open-source program that keeps the accounts and switches between them.
+CSwitchDeck does not contain [`cswap`](https://github.com/realiti4/claude-swap); it is a separate open-source program that keeps the accounts and switches between them.
 The easiest way to install it is [uv](https://docs.astral.sh/uv/getting-started/installation/), which also brings the Python it needs:
 
 | System | Install uv |
@@ -90,13 +90,13 @@ cswap add                     # adds the account you are signed in with
 
 Add the other accounts later in the settings of the app. `cswap upgrade` updates it. If something is missing, the start screen says so.
 
-### 3. Shiftdeck
+### 3. CSwitchDeck
 
 There are no packages to download yet. Build it from source:
 
 ```bash
-git clone https://github.com/ozanayrikan/shiftdeck
-cd shiftdeck
+git clone https://github.com/ozanayrikan/cswitchdeck
+cd cswitchdeck
 pnpm install
 pnpm tauri build
 ```
@@ -113,13 +113,13 @@ This needs [Rust](https://rustup.rs), Node.js, [pnpm](https://pnpm.io) and the
 | Rust | Starts the processes, reads stored chats, searches them, runs terminals and the browser panel |
 | React | Shows everything |
 
-- **Automatic mode** opens `claude` with the active account. Once a minute Shiftdeck asks `cswap auto --once` whether to switch. You do not have to keep
+- **Automatic mode** opens `claude` with the active account. Once a minute CSwitchDeck asks `cswap auto --once` whether to switch. You do not have to keep
   `cswap auto` running in a terminal; if you do, the two do not get in each other's way.
 - **A chat tied to an account** runs with `cswap run N`. If that account is also the active one, `cswap` opens plain `claude`, so a later switch affects this chat too.
 - Chats are stored where Claude Code keeps them, in `~/.claude/projects`. Reopening a chat that began on another account asks you first; a chat in automatic mode follows the switch.
 - The agent reaches the browser panel and the charts through the JSON channel of its own process. No network port is opened, and its permission rules apply.
 - Files are never executed: a click opens scripts in the text editor and shows programs in their folder.
-- Chats without a project run in `~/Shiftdeck`.
+- Chats without a project run in `~/CSwitchDeck`.
 
 ## Known limits
 
@@ -150,4 +150,4 @@ welcome. A test makes sure that no language misses a text.
 
 ## Licence
 
-[MIT](LICENSE). Shiftdeck is an independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic.
+[MIT](LICENSE). CSwitchDeck is an independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic.

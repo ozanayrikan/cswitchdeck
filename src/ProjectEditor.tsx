@@ -20,7 +20,7 @@ type Props = {
   onClose: () => void;
 };
 
-/** Name, icon and folder of a project, as shown in Shiftdeck only. */
+/** Name, icon and folder of a project, as shown in CSwitchDeck only. */
 export function ProjectEditor({ project, look, kind, at, onChange, onReset, onRemove, onClose }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const [name, setName] = useState(project.name);

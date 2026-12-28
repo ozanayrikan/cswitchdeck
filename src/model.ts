@@ -36,7 +36,7 @@ export type SearchHit = Omit<Session, "modifiedMs" | "missing"> & {
 
 export type AccountMode = { kind: "auto" } | { kind: "pinned"; number: number };
 
-/** What the user changed about a project; it only affects Shiftdeck. */
+/** What the user changed about a project; it only affects CSwitchDeck. */
 export type ProjectLook = {
   name?: string;
   icon?: string;

@@ -34,7 +34,7 @@ fn command(title: &str, body: &str) -> Option<Command> {
         None
     } else {
         let mut command = Command::new("notify-send");
-        command.args(["--app-name=Shiftdeck", "--", title, body]);
+        command.args(["--app-name=CSwitchDeck", "--", title, body]);
         Some(command)
     }
 }

@@ -310,7 +310,7 @@ function About({ onProblem }: { onProblem: (reason: unknown) => void }) {
   }, [onProblem]);
   const copy = async () => {
     const programs = tools.map(({ name, version }) => `${name} ${version ?? "-"}`);
-    const lines = [`Shiftdeck ${version}`, ...programs, navigator.userAgent];
+    const lines = [`CSwitchDeck ${version}`, ...programs, navigator.userAgent];
     await navigator.clipboard.writeText(lines.join("\n"));
     setCopied(true);
   };
@@ -324,7 +324,7 @@ function About({ onProblem }: { onProblem: (reason: unknown) => void }) {
   return (
     <>
       <Group>
-        <Row label="Shiftdeck">{version}</Row>
+        <Row label="CSwitchDeck">{version}</Row>
         {tools.map(({ name, path, version }) => (
           <Row key={name} label={name} help={path ?? t("Kurulu değil")}>
             {path ? (

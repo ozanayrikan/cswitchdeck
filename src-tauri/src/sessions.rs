@@ -51,7 +51,7 @@ pub fn transcripts(root: &Path) -> std::io::Result<Vec<PathBuf>> {
             Ok(entries) => entries,
             // One unreadable folder must not hide all the others.
             Err(e) => {
-                eprintln!("shiftdeck: skipping {}: {e}", project.display());
+                eprintln!("cswitchdeck: skipping {}: {e}", project.display());
                 continue;
             }
         };
@@ -76,7 +76,7 @@ pub fn list(root: &Path) -> Result<Vec<Session>, String> {
     for path in paths {
         match modified_ms(&path) {
             Ok(modified) => files.push((modified, path)),
-            Err(e) => eprintln!("shiftdeck: skipping {}: {e}", path.display()),
+            Err(e) => eprintln!("cswitchdeck: skipping {}: {e}", path.display()),
         }
     }
     files.sort_by_key(|(modified, _)| std::cmp::Reverse(*modified));
@@ -87,7 +87,7 @@ pub fn list(root: &Path) -> Result<Vec<Session>, String> {
         match read_session(&path, modified_ms) {
             Ok(Some(session)) => sessions.push(session),
             Ok(None) => {}
-            Err(e) => eprintln!("shiftdeck: skipping {}: {e}", path.display()),
+            Err(e) => eprintln!("cswitchdeck: skipping {}: {e}", path.display()),
         }
     }
     Ok(sessions)
@@ -105,7 +105,7 @@ pub fn working(root: &Path, now_ms: u64) -> Result<Vec<String>, String> {
         match modified_ms(&path).and_then(|at| Ok(recent(at) && in_turn(&path)?)) {
             Ok(true) => ids.extend(id_of(&path).map(str::to_owned)),
             Ok(false) => {}
-            Err(e) => eprintln!("shiftdeck: skipping {}: {e}", path.display()),
+            Err(e) => eprintln!("cswitchdeck: skipping {}: {e}", path.display()),
         }
     }
     Ok(ids)

@@ -5,10 +5,10 @@ import { t, tr } from "./i18n";
 
 /** In the menu and the question at the end, where the page cannot translate. */
 const OUTSIDE = [
-  tr("Shiftdeck'ten Çık"),
+  tr("CSwitchDeck'ten Çık"),
   tr("Düzen"),
   tr("Pencere"),
-  tr("Shiftdeck'ten çıkılsın mı?"),
+  tr("CSwitchDeck'ten çıkılsın mı?"),
   tr("Çık"),
   tr("Vazgeç"),
   tr(
@@ -40,7 +40,7 @@ export const FAILURES = [
   tr("İşlem tamamlanamadı: {0}"),
   tr("Klasör bulunamadı: {0}"),
   tr("Mesaj gönderilemedi: {0}"),
-  tr("Otomatik geçiş durdu. Shiftdeck'i yeniden aç."),
+  tr("Otomatik geçiş durdu. CSwitchDeck'i yeniden aç."),
   tr("Oturum başlatılamadı: {0}"),
   tr("Oturum kapanmadı."),
   tr("Oturumlar okunamadı: {0}"),

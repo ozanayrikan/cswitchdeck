@@ -38,7 +38,7 @@ impl AutoSwitch {
     pub fn set(&self, on: bool) -> Result<(), String> {
         self.0
             .send(on)
-            .map_err(|_| "Otomatik geçiş durdu. Shiftdeck'i yeniden aç.".into())
+            .map_err(|_| "Otomatik geçiş durdu. CSwitchDeck'i yeniden aç.".into())
     }
 }
 

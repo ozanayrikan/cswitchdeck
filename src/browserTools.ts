@@ -5,6 +5,7 @@ import { openPage, showPage, runInPage } from "./browser";
 import { readChart } from "./chartData";
 import type { Json } from "./conversation";
 
+// The app's first name: stored chats refer to its tools by it, as do the keys in localStorage.
 export const SERVER = "shiftdeck";
 const MAX_TEXT = 40_000;
 const MAX_WIDTH = 1400;
@@ -96,7 +97,7 @@ const TOOLS = [
 const READ = `
   const shown = (e) => e.checkVisibility() && e.getClientRects().length > 0;
   const refs = [...root.querySelectorAll("a[href],button,input,select,textarea,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=checkbox],[contenteditable=true]")].filter(shown);
-  window.__shiftdeckRefs = refs;
+  window.__cswitchdeckRefs = refs;
   const label = (e) => (e.getAttribute("aria-label") || e.labels?.[0]?.innerText || e.placeholder || e.innerText || e.title || e.name || "").trim().replace(/\\s+/g, " ").slice(0, 100);
   const value = (e) => e.type === "password" ? "" : e.type === "checkbox" || e.type === "radio" ? (e.checked ? " (checked)" : "") : e.value && e.tagName !== "BUTTON" ? " = " + String(e.value).slice(0, 100) : "";
   const list = refs.slice(0, 300).map((e, i) => "[" + i + "] " + (e.getAttribute("role") || e.tagName.toLowerCase()) + (e.type && e.tagName === "INPUT" ? ":" + e.type : "") + " " + JSON.stringify(label(e)) + value(e));
@@ -108,7 +109,7 @@ const find = ({ ref, selector }: Json) => {
   }
   const element =
     typeof ref === "number"
-      ? `window.__shiftdeckRefs?.[${ref}]`
+      ? `window.__cswitchdeckRefs?.[${ref}]`
       : `document.querySelector(${JSON.stringify(selector)})`;
   return `const e = ${element};
     if (!e?.isConnected) throw "No such element now; read the page again.";

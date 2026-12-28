@@ -66,7 +66,7 @@ it("leaves the counts open for the question before the end", () => {
   applyTexts("en", catalogs["./locales/en.json"] ?? {});
   void translateOutside();
   const texts = Object.values(vi.mocked(api.setTexts).mock.lastCall?.[0] ?? {});
-  expect(texts).toContain("Quit Shiftdeck");
+  expect(texts).toContain("Quit CSwitchDeck");
   expect(texts.find((text) => text.includes("{0}"))).toContain("{1}");
 });
 

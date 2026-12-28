@@ -290,7 +290,7 @@ fn refresh(transcripts: &mut HashMap<PathBuf, Transcript>, root: &Path) -> Resul
                         match transcript.update(&path) {
                             Ok(()) => done.push((path, transcript)),
                             Err(e) => {
-                                eprintln!("shiftdeck: not searching {}: {e}", path.display());
+                                eprintln!("cswitchdeck: not searching {}: {e}", path.display());
                             }
                         }
                     }

@@ -85,7 +85,7 @@ pub fn open(app: &AppHandle, window: &str, id: &str, url: &str) -> Result<(), St
                 loading,
             };
             if let Err(e) = webview.emit_to(owner.as_str(), "browser", news) {
-                eprintln!("shiftdeck: {e}");
+                eprintln!("cswitchdeck: {e}");
             }
         }
     };
@@ -103,7 +103,7 @@ pub fn open(app: &AppHandle, window: &str, id: &str, url: &str) -> Result<(), St
                 let opened = parse(&app, url.as_str())
                     .and_then(|url| find(&app, &id)?.navigate(url).map_err(|e| e.to_string()));
                 if let Err(e) = opened {
-                    eprintln!("shiftdeck: {e}");
+                    eprintln!("cswitchdeck: {e}");
                 }
             });
             NewWindowResponse::Deny
@@ -227,7 +227,7 @@ pub fn close_in(app: &AppHandle, window: &str) {
             && webview.window().label() == window
             && let Err(e) = webview.close()
         {
-            eprintln!("shiftdeck: {e}");
+            eprintln!("cswitchdeck: {e}");
         }
     }
 }
