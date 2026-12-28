@@ -1,0 +1,10 @@
+{
+  "checks": [
+    { "name": "types and build", "run": "pnpm build" },
+    { "name": "frontend tests", "run": "pnpm test" },
+    { "name": "rust format", "run": "cd src-tauri && $HOME/.cargo/bin/cargo fmt --check" },
+    { "name": "rust lint", "run": "cd src-tauri && $HOME/.cargo/bin/cargo clippy --all-targets -- -D warnings" },
+    { "name": "rust tests", "run": "cd src-tauri && $HOME/.cargo/bin/cargo test" }
+  ],
+  "timeout": 600
+}

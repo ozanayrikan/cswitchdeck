@@ -1,0 +1,134 @@
+<p align="center">
+  <img src="docs/logo.png" width="120" alt="Shiftdeck logosu">
+</p>
+
+<h1 align="center">Shiftdeck</h1>
+
+<p align="center"><strong>Birden fazla Claude Code oturumu ve hesabı, tek masaüstü uygulamasında yan yana.</strong></p>
+
+<p align="center">
+  Ajanları yan yana çalıştır, her birinin ne yaptığını gör, seni bekleyene yanıt ver.<br>
+  Bir hesap limitine yaklaşınca sıradaki devralır, sohbet sürer.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-desktop-3a6ea5?style=flat-square" alt="macOS, Windows, Linux">
+  <img src="https://img.shields.io/badge/Tauri-2-24c8db?style=flat-square&logo=tauri&logoColor=white" alt="Tauri 2">
+  <img src="https://img.shields.io/badge/Rust-2024-B7410E?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024">
+  <img src="https://img.shields.io/badge/UI-14%20languages-5bb594?style=flat-square" alt="14 arayüz dili">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square" alt="MIT lisansı"></a>
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> · <b>Türkçe</b>
+</p>
+
+<p align="center">
+  <img src="docs/chat.png" width="820" alt="Etkileşimli grafik içeren bir sohbet ve kenar çubuğunda projeler">
+</p>
+
+---
+
+## Neler yapar
+
+- **Aynı anda birden fazla sohbet.** Tek sohbet ya da boyutu ve yeri değişebilen 2, 3, 4, 6, 9 kartlık bir pano. İstersen yeni pencereler de açarsın.
+- **Birden fazla hesap.** Limit dolmadan kendiliğinden geçer ya da sohbeti tek hesaba bağlar. Projeler ve sohbetler hesaplar arasında
+  ortaktır. Bütün hesaplar doluysa ilk hangisinin açılacağını söyler ve istersen o zaman kendiliğinden devam eder.
+- **Gizli bir şey yok.** Düşünceler, araç çağrıları, alt ajanlar, çalışan komutlar, değişen dosyalar, bağlam, token ve tahmini maliyet.
+- **Her sohbete bir yan panel.** Arka plandaki işler, oturum ayrıntıları, gerçek bir terminal ve ajanın sayfa açıp okuyabildiği, tıklayabildiği bir tarayıcı.
+- **Sohbette grafik ve sayfa.** Ajan etkileşimli grafik çizebilir, kendi yazdığı sayfayı gösterebilir. Tablolar tıklayınca sıralanır.
+- **Dosya ve görseller.** Görsel yapıştır, dosya adının üzerinde durup önizle, tıklayıp aç.
+- **Her yerde arama.** `Ctrl/Cmd+Shift+F` bütün projelerdeki mesajlarda arar ve sohbeti eşleşen yerde açar.
+- **Gerektiğinde haber verir.** Projede ve sohbette işaret, sistem bildirimi ve hafif bir ses.
+- **Kendine göre düzenle.** Projelerin adı, ikonu ve sırası, yazı boyutu, yazı tipi, renk ve başlangıç ekranındaki kar.
+
+<p align="center">
+  <img src="docs/board.png" width="820" alt="Yan yana sohbetlerden oluşan pano">
+</p>
+
+## Hesaplar
+
+**Ayarlar**, kenar çubuğunun altındaki düğmeyle ya da `Ctrl/Cmd+,` ile açılır.
+
+| Yol | Ne zaman |
+|---|---|
+| Tarayıcıda giriş yap | Aboneliğin var ve eklemek istiyorsun |
+| Claude Code'daki hesabı ekle | Terminalde zaten giriş yaptın |
+| Anahtarla ekle | Elinde `setup-token` ya da API anahtarı var |
+
+Hesapları adlandırmak, girişi yenilemek, bir hesabı geçişin dışında tutmak ve hangi kullanımda geçileceğini seçmek de oradadır.
+Giriş, uygulamanın içindeki bir terminalde [`cswap`](https://github.com/realiti4/claude-swap) ile yapılır.
+**Shiftdeck giriş bilgilerini saklamaz, kayıtlı olanları okumaz.**
+
+<p align="center">
+  <img src="docs/settings.png" width="820" alt="Hesapları ve kullanımlarını gösteren ayarlar ekranı">
+</p>
+
+## Kurulum
+
+Önce şu ikisi gerekir:
+
+| Program | Nasıl |
+|---|---|
+| [Claude Code](https://code.claude.com/docs) | Kendi belgelerinde anlatılıyor |
+| [`cswap`](https://github.com/realiti4/claude-swap) | `uv tool install claude-swap` |
+
+Henüz indirilecek hazır paket yok. Kaynaktan derle:
+
+```bash
+git clone https://github.com/ozanayrikan/shiftdeck
+cd shiftdeck
+pnpm install
+pnpm tauri build
+```
+
+Bunun için [Rust](https://rustup.rs), Node.js, [pnpm](https://pnpm.io) ve
+[Tauri'nin sistem paketleri](https://v2.tauri.app/start/prerequisites/) gerekir. Sonuç `src-tauri/target/release/bundle` klasöründedir.
+
+## Nasıl çalışır
+
+| Parça | Görevi |
+|---|---|
+| `claude` | Her sohbet için değiştirilmeden arka planda çalışır, JSON konuşur (`--output-format stream-json`) |
+| `cswap` | Hesapları tutar ve aralarında geçer |
+| Rust | Süreçleri başlatır, kayıtlı sohbetleri okur ve arar, terminalleri ve tarayıcı panelini çalıştırır |
+| React | Hepsini gösterir |
+
+- **Otomatik modda** `claude` etkin hesapla açılır. Shiftdeck dakikada bir `cswap auto --once` ile geçmek gerekip gerekmediğini sorar. Terminalde
+  `cswap auto` açık tutman gerekmez; açıksa da çakışmazlar.
+- **Tek hesaba bağlı sohbet** `cswap run N` ile çalışır. O hesap aynı zamanda etkin hesapsa `cswap` düz `claude` açar; sonraki bir geçiş bu sohbeti de etkiler.
+- Sohbetler Claude Code'un tuttuğu yerde, `~/.claude/projects` altındadır. Başka hesapta başlamış bir sohbet yeniden açılınca önce sana sorulur; otomatik moddaki sohbet geçişi izler.
+- Ajan tarayıcı paneline ve grafiklere kendi sürecinin JSON kanalından ulaşır. Ağ kapısı açılmaz ve izin kuralları geçerlidir.
+- Dosyalar hiçbir zaman çalıştırılmaz: tıklayınca betikler metin düzenleyicide açılır, programlar klasöründe gösterilir.
+- Projesiz sohbetler `~/Shiftdeck` klasöründe çalışır.
+
+## Bilinen sınırlar
+
+- macOS'ta geliştirildi. **Windows ve Linux'ta henüz denenmedi.**
+- Ajanın istediği tarayıcı paneli görüntüleri yalnızca macOS'ta çalışır.
+- Windows'ta ses ve görev çubuğu işareti var, bildirim penceresi yok.
+- Maliyetler liste fiyatından tahmindir, aboneliğe eklenmez.
+
+## Geliştirme
+
+```bash
+pnpm tauri dev                    # canlı yenilemeyle çalıştır
+pnpm test && pnpm build           # arayüz: testler ve türler
+cd src-tauri && cargo test        # Rust tarafı
+```
+
+### Çeviriler
+
+English, Türkçe, Deutsch, Español, Français, Italiano, 日本語, 한국어, Nederlands, Polski, Português (Brasil), Русский, Українська, 简体中文.
+
+Metinler [`src/locales`](src/locales) klasöründe, her dil bir dosyada; anahtar Türkçe metindir. Çoğunu ana dili o olan biri denetlemedi, düzeltmeler
+memnuniyetle karşılanır. Bir test, hiçbir dilde eksik metin kalmadığını denetler.
+
+## Teşekkürler
+
+- Hesaplar için [claude-swap](https://github.com/realiti4/claude-swap)
+- [Tauri](https://tauri.app), [React](https://react.dev) ve [xterm.js](https://xtermjs.org)
+
+## Lisans
+
+[MIT](LICENSE). Shiftdeck bağımsız bir projedir; Anthropic ile bağlantılı değildir ve onun tarafından desteklenmez. Claude ve Claude Code, Anthropic'in ticari markalarıdır.

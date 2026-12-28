@@ -1,0 +1,26 @@
+<!DOCTYPE html><body style="margin:0;background:transparent"><canvas id=c width=1024 height=1024></canvas><script>
+// Flat: one shape tearing into two, with sticky strands that still reach across.
+let seed=11;const R=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/2**32};
+const g=c.getContext("2d"),T=Math.PI*2,INK="#fafafa",SOFT="#fbd0ba";
+const bg=g.createLinearGradient(0,100,0,924);bg.addColorStop(0,"#ec8560");bg.addColorStop(.45,"#eb7b52");bg.addColorStop(1,"#ee7345");g.fillStyle=bg;g.beginPath();g.roundRect(100,100,824,824,186);g.fill();g.clip();
+g.translate(512,512);g.rotate(-Math.PI/4);g.scale(1.3,1.3);g.fillStyle=INK;
+const D=138;
+const dot=(x,y,r,col=INK)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,T);g.fill();g.fillStyle=INK};
+// A strand along a curve; `w(t)` is its half width.
+const strand=(p0,p1,p2,p3,w)=>{const L=[],Q=[];for(let i=0;i<=60;i++){const t=i/60,u=1-t,
+ b=k=>u*u*u*p0[k]+3*u*u*t*p1[k]+3*u*t*t*p2[k]+t*t*t*p3[k],d=k=>3*u*u*(p1[k]-p0[k])+6*u*t*(p2[k]-p1[k])+3*t*t*(p3[k]-p2[k]);
+ const x=b(0),y=b(1),dx=d(0),dy=d(1),l=Math.hypot(dx,dy)||1,h=w(t);L.push([x-dy/l*h,y+dx/l*h]);Q.unshift([x+dy/l*h,y-dx/l*h])}
+ g.beginPath();[...L,...Q].forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill()};
+for(const s of[-1,1]){dot(s*D,0,78);
+ // Arms on the far side, bent as if pulled.
+ const n=9;for(let i=0;i<n;i++){const a=(i-(n-1)/2)*.36,l=(i%2?150:196)+R()*14,X=s*D,k=(i-(n-1)/2)*.05;
+  const at=(r,b)=>[X+s*Math.cos(a+b)*r,Math.sin(a+b)*r];
+  strand(at(30,0),at(80,0),at(l*.75,k),at(l,k*1.6),t=>26*(1-t)**1.1+7);const e=at(l,k*1.6);dot(e[0],e[1],i%2?9:12)}}
+// Strands that hold: thick at both ends, a thread in the middle.
+for(const[y,m,thin]of[[-66,-104,5],[-44,-58,6],[-20,-22,8],[6,8,10],[28,34,7],[50,70,5],[68,118,4.5]])
+ strand([-D+30,y],[-52,m],[52,m*.92],[D-30,y],t=>thin+17*Math.abs(2*t-1)**2.6);
+// Strands that have let go: each ends in a drop, short of the one across.
+for(const s of[-1,1])for(const[y,ex,ey,w]of[[-70,44,-150,12],[-74,78,-204,12],[70,14,146,12],[74,54,198,12]]){
+ const X=s*D,f=s;strand([X,y*f],[X-s*20,ey*f*.8],[s*(ex+40),ey*f],[s*ex,ey*f],t=>w*(1-t)**1.1+3.6);dot(s*ex,ey*f,8)}
+for(const[x,y,r,k]of[[4,-172,8,1],[-4,172,8,1],[8,-226,7,0],[-8,226,7,0],[-318,-96,9,0],[318,96,9,0],[-296,128,11,1],[296,-128,11,1],[-150,-236,10,1],[150,236,10,1],[-150,236,8,0],[150,-236,8,0]])dot(x,y,r,k?INK:SOFT);
+</script>
