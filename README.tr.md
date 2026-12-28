@@ -70,27 +70,7 @@ Giriş, uygulamanın içindeki bir terminalde [`cswap`](https://github.com/reali
 
 [Kendi belgelerinde](https://code.claude.com/docs) anlatıldığı gibi kur ve `claude` ile bir kez giriş yap.
 
-### 2. Hesaplar için cswap
-
-[`cswap`](https://github.com/realiti4/claude-swap) CSwitchDeck'in içinde gelmez; hesapları tutan ve aralarında geçen, ayrı bir açık kaynak programdır.
-En kolay yolu [uv](https://docs.astral.sh/uv/getting-started/installation/) ile kurmaktır; gereken Python'u da uv getirir:
-
-| Sistem | uv kurulumu |
-|---|---|
-| macOS | `brew install uv` |
-| Windows | `winget install --id=astral-sh.uv -e` |
-| Linux | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
-
-Sonra her sistemde:
-
-```bash
-uv tool install claude-swap   # ya da: pipx install claude-swap
-cswap add                     # giriş yapmış olduğun hesabı ekler
-```
-
-Öteki hesapları sonra uygulamanın ayarlarından eklersin. `cswap upgrade` onu günceller. Eksik bir şey varsa başlangıç ekranı söyler.
-
-### 3. CSwitchDeck
+### 2. CSwitchDeck
 
 Henüz indirilecek hazır paket yok. Kaynaktan derle:
 
@@ -103,6 +83,25 @@ pnpm tauri build
 
 Bunun için [Rust](https://rustup.rs), Node.js, [pnpm](https://pnpm.io) ve
 [Tauri'nin sistem paketleri](https://v2.tauri.app/start/prerequisites/) gerekir. Sonuç `src-tauri/target/release/bundle` klasöründedir.
+
+### 3. Birden fazla Claude hesabın mı var? cswap'ı ekle
+
+**Yalnızca birden fazla Claude hesabı kullanıyorsan gereklidir.** Tek hesabın varsa bu adımı atla: sohbetler yalnızca Claude Code ile çalışır,
+başlangıç ekranındaki `cswap` notunu da dikkate almayabilirsin.
+
+[`cswap`](https://github.com/realiti4/claude-swap), hesapları tutan ve aralarında geçen ayrı bir açık kaynak programdır. O olmadan hesap listesi,
+kullanım göstergesi, otomatik geçiş ve sohbeti bir hesaba bağlama çalışmaz.
+
+| Sistem | Terminalde |
+|---|---|
+| macOS | `brew install uv && uv tool install claude-swap` |
+| Windows | `winget install --id=astral-sh.uv -e`, ardından yeni bir terminalde `uv tool install claude-swap` |
+| Linux | `curl -LsSf https://astral.sh/uv/install.sh \| sh`, ardından yeni bir terminalde `uv tool install claude-swap` |
+
+`cswap`'ı [uv](https://docs.astral.sh/uv/getting-started/installation/) kurar, gereken Python'u da getirir. pipx kullanıyorsan `pipx install claude-swap` da olur.
+
+Sonra CSwitchDeck'i yeniden aç ve **Ayarlar → Hesaplar**'a git: **Claude Code'daki hesabı ekle** giriş yapmış olduğun hesabı,
+**Tarayıcıda giriş yap** ise öteki hesapları ekler. `cswap`'ı sonradan güncellemek için `cswap upgrade` çalıştır.
 
 ## Nasıl çalışır
 
