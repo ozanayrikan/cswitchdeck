@@ -175,6 +175,7 @@ export function Board(props: Props) {
               <ChatView
                 chat={tab.chat}
                 focused={tab.key === props.activeKey}
+                slot={slot}
                 arrangement={`${layout.columns.length}x${layout.rows.length}`}
               />
             </Card>

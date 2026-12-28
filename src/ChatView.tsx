@@ -1,5 +1,5 @@
 import { t, tr, percent as showPercent } from "./i18n";
-import { use, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useChat, type Chat } from "./chat";
 import { AgentsContext, agentNames } from "./agents";
@@ -7,6 +7,7 @@ import { knownHelpers } from "./catalog";
 import { helpers, latestTurn } from "./conversation";
 import { LiveContext } from "./Live";
 import { FolderContext } from "./FileName";
+import { placeOf, staysAtEnd } from "./following";
 import { ArrowUpIcon, PaperclipIcon, StopIcon } from "./icons";
 import { ShellContext } from "./Markdown";
 import { Messages } from "./Messages";
@@ -21,7 +22,6 @@ import { Ring } from "./Ring";
 import { ElsewhereContext, Working } from "./Working";
 
 const PAGE = 150;
-const NEAR_END_PX = 80;
 
 export const MODES = [
   { value: "auto", label: tr("Otomatik") },
@@ -32,16 +32,21 @@ export const MODES = [
 
 type Props = { chat: Chat; focused: boolean };
 /** `arrangement` names the layout of the cards; a new one shows the latest messages. */
-type ViewProps = Props & { arrangement?: string };
+type ViewProps = Props & {
+  arrangement?: string;
+  /** Which card it is; one that is moved keeps what it shows. */
+  slot?: number;
+};
 
-export function ChatView({ chat, focused, arrangement }: ViewProps) {
+export function ChatView({ chat, focused, arrangement, slot }: ViewProps) {
   const state = useChat(chat);
   const { items } = state;
   const elsewhere = use(ElsewhereContext).includes(chat.id ?? "") && !chat.isOurs;
   const scroller = useRef<HTMLDivElement>(null);
   const following = useRef(true);
-  /** Size at the last look, to tell scrolling from a change of layout. */
-  const seenSize = useRef("");
+  const column = useRef<HTMLDivElement>(null);
+  /** Where the view was at the last look, to tell which way the user scrolls. */
+  const seen = useRef({ top: 0, rest: 0 });
   const [shown, setShown] = useState(PAGE);
   const working = (state.busy || elsewhere) && state.permissions.length === 0;
   const named = JSON.stringify(agentNames(items));
@@ -53,28 +58,53 @@ export function ChatView({ chat, focused, arrangement }: ViewProps) {
   );
   const first = Math.max(0, items.length - shown);
 
+  const look = useCallback((element: HTMLElement) => {
+    const now = placeOf(element);
+    following.current = staysAtEnd(following.current, seen.current, now);
+    seen.current = now;
+  }, []);
+  const follow = useCallback(
+    (element: HTMLElement) => {
+      // The user may have scrolled without the event being here yet.
+      look(element);
+      if (!following.current) return;
+      element.scrollTop = element.scrollHeight;
+      seen.current = placeOf(element);
+    },
+    [look],
+  );
+
+  // A card that is put elsewhere on the page starts at its top. Before the others look at it.
+  useLayoutEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = seen.current.top;
+  }, [slot]);
+
   // Stays at the end while new text arrives, unless the user scrolled up.
   useLayoutEffect(() => {
-    const element = scroller.current;
-    if (element && following.current) element.scrollTop = element.scrollHeight;
-  }, [items, state.permissions, state.busy, elsewhere]);
+    if (scroller.current) follow(scroller.current);
+  }, [follow, items, state.permissions, state.busy, elsewhere]);
 
-  // A resized card changes line breaks and with them the height.
   useEffect(() => {
     const element = scroller.current;
-    if (!element) return;
-    const observer = new ResizeObserver(() => {
-      if (following.current) element.scrollTop = element.scrollHeight;
-      seenSize.current = sizeOf(element);
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
+    if (!element || !column.current) return;
+    // A resized card changes line breaks and with them the height.
+    const resized = new ResizeObserver(() => follow(element));
+    resized.observe(element);
+    // Something that folds moves the view, but opening it must not jump to the end.
+    const folded = new ResizeObserver(() => look(element));
+    folded.observe(column.current);
+    return () => {
+      resized.disconnect();
+      folded.disconnect();
+    };
+  }, [follow, look]);
 
   useLayoutEffect(() => {
     const element = scroller.current;
     following.current = true;
-    if (element) element.scrollTop = element.scrollHeight;
+    if (!element) return;
+    element.scrollTop = element.scrollHeight;
+    seen.current = placeOf(element);
   }, [arrangement]);
 
   return (
@@ -84,18 +114,9 @@ export function ChatView({ chat, focused, arrangement }: ViewProps) {
         tabIndex={0}
         aria-label={t("Sohbet")}
         ref={scroller}
-        onScroll={({ currentTarget: element }) => {
-          // The browser moves the view itself when the layout changes.
-          const size = sizeOf(element);
-          if (size !== seenSize.current) {
-            seenSize.current = size;
-            return;
-          }
-          const rest = element.scrollHeight - element.scrollTop - element.clientHeight;
-          following.current = rest < NEAR_END_PX;
-        }}
+        onScroll={({ currentTarget }) => look(currentTarget)}
       >
-        <div className="messages-column">
+        <div className="messages-column" ref={column}>
           {first > 0 && (
             <button className="link" onClick={() => setShown(shown + PAGE)}>
               {t("Önceki mesajları göster")}
@@ -153,6 +174,8 @@ export function ChatView({ chat, focused, arrangement }: ViewProps) {
         focused={focused}
         onSend={(text) => {
           following.current = true;
+          // From here on, only what the user scrolls next counts.
+          if (scroller.current) seen.current = placeOf(scroller.current);
           chat.send(text);
         }}
       />
@@ -183,9 +206,6 @@ function LimitCard({ chat, until }: { chat: Chat; until: number | null }) {
     </div>
   );
 }
-
-const sizeOf = (element: HTMLElement) =>
-  `${element.clientWidth}x${element.clientHeight}x${element.scrollHeight}`;
 
 /** How full the conversation is, up to the point where it is summarised. */
 function ContextMeter({ tokens, compactAt }: { tokens: number | null; compactAt: number | null }) {
