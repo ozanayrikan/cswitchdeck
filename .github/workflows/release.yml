@@ -51,6 +51,6 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: CSwitchDeck v__VERSION__
-          releaseBody: The packages are not signed yet, so macOS and Windows warn before the first start.
+          releaseBody: "The packages are not signed by a known developer yet, so macOS and Windows warn before the first start. [What to do then](https://github.com/ozanayrikan/cswitchdeck#install)"
           releaseDraft: true
           args: ${{ matrix.args }}
