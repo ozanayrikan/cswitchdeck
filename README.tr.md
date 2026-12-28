@@ -4,7 +4,7 @@
 
 <h1 align="center">Shiftdeck</h1>
 
-<p align="center"><strong>Birden fazla Claude Code oturumu ve hesabı, tek masaüstü uygulamasında yan yana.</strong></p>
+<p align="center"><strong>Birden fazla hesap, otomatik hesap geçişi ve yan yana oturumlarla Claude Code için masaüstü uygulaması (arayüz).</strong></p>
 
 <p align="center">
   Ajanları yan yana çalıştır, her birinin ne yaptığını gör, seni bekleyene yanıt ver.<br>
@@ -66,12 +66,31 @@ Giriş, uygulamanın içindeki bir terminalde [`cswap`](https://github.com/reali
 
 ## Kurulum
 
-Önce şu ikisi gerekir:
+### 1. Claude Code
 
-| Program | Nasıl |
+[Kendi belgelerinde](https://code.claude.com/docs) anlatıldığı gibi kur ve `claude` ile bir kez giriş yap.
+
+### 2. Hesaplar için cswap
+
+[`cswap`](https://github.com/realiti4/claude-swap) Shiftdeck'in içinde gelmez; hesapları tutan ve aralarında geçen, ayrı bir açık kaynak programdır.
+En kolay yolu [uv](https://docs.astral.sh/uv/getting-started/installation/) ile kurmaktır; gereken Python'u da uv getirir:
+
+| Sistem | uv kurulumu |
 |---|---|
-| [Claude Code](https://code.claude.com/docs) | Kendi belgelerinde anlatılıyor |
-| [`cswap`](https://github.com/realiti4/claude-swap) | `uv tool install claude-swap` |
+| macOS | `brew install uv` |
+| Windows | `winget install --id=astral-sh.uv -e` |
+| Linux | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+
+Sonra her sistemde:
+
+```bash
+uv tool install claude-swap   # ya da: pipx install claude-swap
+cswap add                     # giriş yapmış olduğun hesabı ekler
+```
+
+Öteki hesapları sonra uygulamanın ayarlarından eklersin. `cswap upgrade` onu günceller. Eksik bir şey varsa başlangıç ekranı söyler.
+
+### 3. Shiftdeck
 
 Henüz indirilecek hazır paket yok. Kaynaktan derle:
 

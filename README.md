@@ -4,7 +4,7 @@
 
 <h1 align="center">Shiftdeck</h1>
 
-<p align="center"><strong>Many Claude Code sessions and several accounts, side by side in one desktop app.</strong></p>
+<p align="center"><strong>A desktop app (GUI) for Claude Code with multiple accounts, automatic account switching and parallel sessions.</strong></p>
 
 <p align="center">
   Run agents next to each other, see what each one does, and answer the one that waits for you.<br>
@@ -66,12 +66,31 @@ Signing in happens in a terminal inside the app, run by [`cswap`](https://github
 
 ## Install
 
-You need these two first:
+### 1. Claude Code
 
-| Program | How |
+Install it as [its documentation](https://code.claude.com/docs) says, and sign in once with `claude`.
+
+### 2. cswap, for the accounts
+
+Shiftdeck does not contain [`cswap`](https://github.com/realiti4/claude-swap); it is a separate open-source program that keeps the accounts and switches between them.
+The easiest way to install it is [uv](https://docs.astral.sh/uv/getting-started/installation/), which also brings the Python it needs:
+
+| System | Install uv |
 |---|---|
-| [Claude Code](https://code.claude.com/docs) | See its documentation |
-| [`cswap`](https://github.com/realiti4/claude-swap) | `uv tool install claude-swap` |
+| macOS | `brew install uv` |
+| Windows | `winget install --id=astral-sh.uv -e` |
+| Linux | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+
+Then, on every system:
+
+```bash
+uv tool install claude-swap   # or: pipx install claude-swap
+cswap add                     # adds the account you are signed in with
+```
+
+Add the other accounts later in the settings of the app. `cswap upgrade` updates it. If something is missing, the start screen says so.
+
+### 3. Shiftdeck
 
 There are no packages to download yet. Build it from source:
 
