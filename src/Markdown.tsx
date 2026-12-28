@@ -116,7 +116,7 @@ function BlockView({ block }: { block: Block }) {
       return (
         <div className="list" role="list">
           {block.items.map((item, i) => (
-            <div key={i} role="listitem" style={{ marginLeft: item.depth * 20 }}>
+            <div key={i} role="listitem" data-depth={item.depth} style={{ marginLeft: item.depth * 20 }}>
               <span className="marker">{item.marker}</span>
               <span>
                 <Spans text={item.text} />

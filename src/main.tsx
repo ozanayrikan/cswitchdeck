@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import * as api from "./api";
 import { App } from "./App";
+import { copyWithoutLook } from "./copying";
 import { onLanguage, startLanguage } from "./i18n";
 import { translateOutside } from "./native";
 import { applyLook, subscribeSettings } from "./settings";
@@ -11,6 +12,7 @@ import "./styles.css";
 for (const type of ["dragover", "drop"]) {
   window.addEventListener(type, (event) => event.preventDefault());
 }
+document.addEventListener("copy", copyWithoutLook);
 
 await api.pageLoaded();
 
