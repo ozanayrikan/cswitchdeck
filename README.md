@@ -16,6 +16,7 @@
   <img src="https://img.shields.io/badge/Tauri-2-24c8db?style=flat-square&logo=tauri&logoColor=white" alt="Tauri 2">
   <img src="https://img.shields.io/badge/Rust-2024-B7410E?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024">
   <img src="https://img.shields.io/badge/UI-14%20languages-5bb594?style=flat-square" alt="14 interface languages">
+  <a href="https://github.com/ozanayrikan/cswitchdeck/releases/latest"><img src="https://img.shields.io/github/v/release/ozanayrikan/cswitchdeck?style=flat-square&color=2ea44f" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square" alt="MIT licence"></a>
 </p>
 
@@ -24,10 +25,34 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/ozanayrikan/cswitchdeck/releases/latest"><b>Download</b></a> · <a href="#install">Install</a> · <a href="#what-it-adds-to-claude-code-in-the-terminal">Features</a> · <a href="#accounts">Accounts</a>
+</p>
+
+<p align="center">
   <img src="docs/board.gif" width="820" alt="Two, three, four, six and nine chats working side by side">
 </p>
 
 ---
+
+## Install
+
+**1. Download the file for your system from the [latest release](https://github.com/ozanayrikan/cswitchdeck/releases/latest):**
+
+| System | File |
+|---|---|
+| macOS, Apple silicon (M1 and later) | `…_aarch64.dmg` |
+| macOS, Intel | `…_x64.dmg` |
+| Windows | `…_x64-setup.exe` |
+| Linux | `…_amd64.AppImage`, `…_amd64.deb` or `….x86_64.rpm` |
+
+**2. Install [Claude Code](https://code.claude.com/docs)** if you do not have it yet, and sign in once with `claude`.
+
+**3. Open CSwitchDeck.** That is all for one account. For more than one, [add cswap](#more-than-one-claude-account-add-cswap).
+
+> [!NOTE]
+> The app is not signed by a known developer yet, so the system warns at the first start.
+> **macOS:** try to open it once, then choose **Open Anyway** in System Settings → Privacy & Security.
+> **Windows:** choose **More info → Run anyway**.
 
 ## What it adds to Claude Code in the terminal
 
@@ -55,7 +80,7 @@ swap them, or enlarge one. A coloured border shows which one waits for you. Open
 
 When an account nears its limit, the next one takes over and the chat goes on. **Projects and chats are shared between the accounts**, so nothing has to
 be moved. You can also tie a chat to one account. When every account is full, the app tells you which one opens first, and can go on by itself then.
-This part needs [`cswap`](#3-more-than-one-claude-account-add-cswap).
+This part needs [`cswap`](#more-than-one-claude-account-add-cswap).
 
 ### Files and pictures at a glance
 
@@ -122,27 +147,7 @@ Signing in happens in a terminal inside the app, run by [`cswap`](https://github
   <img src="docs/settings.png" width="820" alt="Settings with accounts and their usage">
 </p>
 
-## Install
-
-### 1. Claude Code
-
-Install it as [its documentation](https://code.claude.com/docs) says, and sign in once with `claude`.
-
-### 2. CSwitchDeck
-
-There are no packages to download yet. Build it from source:
-
-```bash
-git clone https://github.com/ozanayrikan/cswitchdeck
-cd cswitchdeck
-pnpm install
-pnpm tauri build
-```
-
-This needs [Rust](https://rustup.rs), Node.js, [pnpm](https://pnpm.io) and the
-[system packages for Tauri](https://v2.tauri.app/start/prerequisites/). The result is in `src-tauri/target/release/bundle`.
-
-### 3. More than one Claude account? Add cswap
+### More than one Claude account? Add cswap
 
 **Needed only if you use more than one Claude account.** With a single account you can skip this step: chats run with Claude Code alone,
 and you can ignore the note about `cswap` on the start screen.
@@ -186,6 +191,18 @@ Then open CSwitchDeck again and go to **Settings → Accounts**: **Add the accou
 - Costs are estimates from list prices and are not added to a subscription.
 
 ## Development
+
+### Build from source
+
+```bash
+git clone https://github.com/ozanayrikan/cswitchdeck
+cd cswitchdeck
+pnpm install
+pnpm tauri build
+```
+
+This needs [Rust](https://rustup.rs), Node.js, [pnpm](https://pnpm.io) and the
+[system packages for Tauri](https://v2.tauri.app/start/prerequisites/). The result is in `src-tauri/target/release/bundle`.
 
 ```bash
 pnpm tauri dev                    # run it with live reload

@@ -16,6 +16,7 @@
   <img src="https://img.shields.io/badge/Tauri-2-24c8db?style=flat-square&logo=tauri&logoColor=white" alt="Tauri 2">
   <img src="https://img.shields.io/badge/Rust-2024-B7410E?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024">
   <img src="https://img.shields.io/badge/UI-14%20languages-5bb594?style=flat-square" alt="14 arayüz dili">
+  <a href="https://github.com/ozanayrikan/cswitchdeck/releases/latest"><img src="https://img.shields.io/github/v/release/ozanayrikan/cswitchdeck?style=flat-square&color=2ea44f" alt="Son sürüm"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square" alt="MIT lisansı"></a>
 </p>
 
@@ -24,10 +25,34 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/ozanayrikan/cswitchdeck/releases/latest"><b>İndir</b></a> · <a href="#kurulum">Kurulum</a> · <a href="#terminaldeki-claude-codea-ne-katar">Özellikler</a> · <a href="#hesaplar">Hesaplar</a>
+</p>
+
+<p align="center">
   <img src="docs/board.gif" width="820" alt="Yan yana çalışan iki, üç, dört, altı ve dokuz sohbet">
 </p>
 
 ---
+
+## Kurulum
+
+**1. Sistemine uygun dosyayı [son sürümden](https://github.com/ozanayrikan/cswitchdeck/releases/latest) indir:**
+
+| Sistem | Dosya |
+|---|---|
+| macOS, Apple silicon (M1 ve sonrası) | `…_aarch64.dmg` |
+| macOS, Intel | `…_x64.dmg` |
+| Windows | `…_x64-setup.exe` |
+| Linux | `…_amd64.AppImage`, `…_amd64.deb` ya da `….x86_64.rpm` |
+
+**2. Yoksa [Claude Code](https://code.claude.com/docs)'u kur** ve `claude` ile bir kez giriş yap.
+
+**3. CSwitchDeck'i aç.** Tek hesap için hepsi bu. Birden fazla hesap için [cswap'ı ekle](#birden-fazla-claude-hesabın-mı-var-cswapı-ekle).
+
+> [!NOTE]
+> Uygulama henüz tanınan bir geliştirici imzası taşımıyor, bu yüzden sistem ilk açılışta uyarır.
+> **macOS:** bir kez açmayı dene, sonra Sistem Ayarları → Gizlilik ve Güvenlik'te **Yine de Aç**'ı seç.
+> **Windows:** **Ek bilgi → Yine de çalıştır**'ı seç.
 
 ## Terminaldeki Claude Code'a ne katar
 
@@ -55,7 +80,7 @@ yerini değiştirebilir, birini büyütebilirsin. Seni bekleyen sohbet renkli ke
 
 Bir hesabın limiti yaklaşınca sıradaki devralır ve sohbet sürer. **Projeler ve sohbetler hesaplar arasında ortaktır**, hiçbir şeyi taşıman gerekmez. İstersen bir sohbeti
 tek hesaba bağlarsın. Bütün hesaplar doluysa uygulama ilk hangisinin açılacağını söyler ve istersen o zaman kendiliğinden devam eder.
-Bu bölüm için [`cswap`](#3-birden-fazla-claude-hesabın-mı-var-cswapı-ekle) gerekir.
+Bu bölüm için [`cswap`](#birden-fazla-claude-hesabın-mı-var-cswapı-ekle) gerekir.
 
 ### Dosya ve görsellere hızlı bakış
 
@@ -122,27 +147,7 @@ Giriş, uygulamanın içindeki bir terminalde [`cswap`](https://github.com/reali
   <img src="docs/settings.png" width="820" alt="Hesapları ve kullanımlarını gösteren ayarlar ekranı">
 </p>
 
-## Kurulum
-
-### 1. Claude Code
-
-[Kendi belgelerinde](https://code.claude.com/docs) anlatıldığı gibi kur ve `claude` ile bir kez giriş yap.
-
-### 2. CSwitchDeck
-
-Henüz indirilecek hazır paket yok. Kaynaktan derle:
-
-```bash
-git clone https://github.com/ozanayrikan/cswitchdeck
-cd cswitchdeck
-pnpm install
-pnpm tauri build
-```
-
-Bunun için [Rust](https://rustup.rs), Node.js, [pnpm](https://pnpm.io) ve
-[Tauri'nin sistem paketleri](https://v2.tauri.app/start/prerequisites/) gerekir. Sonuç `src-tauri/target/release/bundle` klasöründedir.
-
-### 3. Birden fazla Claude hesabın mı var? cswap'ı ekle
+### Birden fazla Claude hesabın mı var? cswap'ı ekle
 
 **Yalnızca birden fazla Claude hesabı kullanıyorsan gereklidir.** Tek hesabın varsa bu adımı atla: sohbetler yalnızca Claude Code ile çalışır,
 başlangıç ekranındaki `cswap` notunu da dikkate almayabilirsin.
@@ -186,6 +191,18 @@ Sonra CSwitchDeck'i yeniden aç ve **Ayarlar → Hesaplar**'a git: **Claude Code
 - Maliyetler liste fiyatından tahmindir, aboneliğe eklenmez.
 
 ## Geliştirme
+
+### Kaynaktan derle
+
+```bash
+git clone https://github.com/ozanayrikan/cswitchdeck
+cd cswitchdeck
+pnpm install
+pnpm tauri build
+```
+
+Bunun için [Rust](https://rustup.rs), Node.js, [pnpm](https://pnpm.io) ve
+[Tauri'nin sistem paketleri](https://v2.tauri.app/start/prerequisites/) gerekir. Sonuç `src-tauri/target/release/bundle` klasöründedir.
 
 ```bash
 pnpm tauri dev                    # canlı yenilemeyle çalıştır
