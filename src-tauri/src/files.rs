@@ -35,9 +35,21 @@ pub enum Content {
     Other,
 }
 
+/// Whether `name` leads to another computer or a device on Windows. Only asking
+/// for such a file already sends the user's sign-in there.
+fn is_remote(name: &str) -> bool {
+    let mut start = name.chars();
+    let mut slash = || matches!(start.next(), Some('/' | '\\'));
+    slash() && (slash() || name[1..].starts_with("??"))
+}
+
 /// The file meant by `name`, seen from `folder`. A line number may follow.
 pub fn locate(folder: &Path, name: &str) -> Option<PathBuf> {
     let candidate = |name: &str| {
+        let own = Path::new(name).starts_with(folder);
+        if !own && is_remote(name.strip_prefix("~/").unwrap_or(name)) {
+            return None;
+        }
         let path = match name.strip_prefix("~/") {
             Some(rest) => std::env::home_dir()?.join(rest),
             None => folder.join(name),
@@ -127,8 +139,33 @@ pub fn task_output(temp: &Path, session: &str, task: &str) -> Option<PathBuf> {
         .find(|path| path.is_file())
 }
 
-/// The end of a text that may still be growing, such as a command's output.
-pub fn tail(path: &Path) -> Result<String, String> {
+/// Whether `path` is where Claude Code keeps the output of its tasks. The path can
+/// come from what a command printed, so it may name anything.
+fn is_task_output(temp: &Path, path: &Path) -> bool {
+    let Some(folder) = path.parent() else {
+        return false;
+    };
+    if is_remote(&path.to_string_lossy())
+        || extension(path) != "output"
+        || folder.file_name() != Some("tasks".as_ref())
+    {
+        return false;
+    }
+    // The file itself may be a link to the record of a subagent.
+    let (Ok(folder), Ok(temp)) = (folder.canonicalize(), temp.canonicalize()) else {
+        return false;
+    };
+    folder.strip_prefix(temp).is_ok_and(|inner| {
+        let first = inner.components().next();
+        first.is_some_and(|name| name.as_os_str().to_string_lossy().starts_with("claude"))
+    }) && path.is_file()
+}
+
+/// The end of a task's output, which may still be growing.
+pub fn tail(temp: &Path, path: &Path) -> Result<String, String> {
+    if !is_task_output(temp, path) {
+        return Err(format!("Dosya bulunamadı: {}", path.display()));
+    }
     let read = || -> std::io::Result<Vec<u8>> {
         let mut file = File::open(path)?;
         let size = file.metadata()?.len();
@@ -279,12 +316,59 @@ mod tests {
 
     #[test]
     fn reads_only_the_end_of_long_output() {
-        let folder = setup();
-        let file = folder.path().join("out");
+        let temp = tempfile::tempdir().unwrap();
+        let tasks = temp.path().join("claude-501/-w/s-1/tasks");
+        fs::create_dir_all(&tasks).unwrap();
+        let file = tasks.join("b1.output");
         fs::write(&file, format!("{}son", "x".repeat(100_000))).unwrap();
-        let text = tail(&file).unwrap();
+        let text = tail(temp.path(), &file).unwrap();
         assert_eq!(text.len() as u64, TAIL_BYTES);
         assert!(text.ends_with("son"));
+    }
+
+    #[test]
+    fn reads_no_output_from_other_places() {
+        let temp = tempfile::tempdir().unwrap();
+        let place = |folder: &str, name: &str| {
+            let folder = temp.path().join(folder);
+            fs::create_dir_all(&folder).unwrap();
+            fs::write(folder.join(name), "a").unwrap();
+            folder.join(name)
+        };
+        let read = |path: &Path| tail(temp.path(), path).is_ok();
+        assert!(read(&place("claude-501/tasks", "a.output")));
+        assert!(!read(&place("claude-501/tasks", "a.key")));
+        assert!(!read(&place("claude-501", "a.output")));
+        let other = place("other/tasks", "a.output");
+        assert!(!read(&other));
+        assert!(!read(
+            &temp.path().join("claude-501/../other/tasks/a.output")
+        ));
+        assert!(tail(&temp.path().join("other"), &other).is_err());
+    }
+
+    #[test]
+    fn asks_no_other_computer_for_files() {
+        for name in [
+            r"\??\UNC\host\a",
+            r"\\host\a.png",
+            "//host/a.png",
+            r"\/host\a.png",
+            r"\\?\UNC\host\a",
+        ] {
+            assert!(is_remote(name), "{name}");
+        }
+        for name in ["/a.png", "a//b.png", r"a\\b", "", "/"] {
+            assert!(!is_remote(name), "{name}");
+        }
+        let folder = setup();
+        let file = folder.path().join("b.png");
+        // On Unix this would be the same file, and shows that it is not looked up.
+        let twice = format!("/{}", file.display());
+        if cfg!(unix) {
+            assert_eq!(locate(Path::new("/w"), &twice), None);
+            assert_eq!(locate(Path::new("/w"), &format!("~/{twice}")), None);
+        }
     }
 
     #[test]

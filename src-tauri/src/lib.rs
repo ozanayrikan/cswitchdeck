@@ -428,15 +428,16 @@ async fn open_file(folder: PathBuf, name: String) -> Result<(), String> {
 /// Where the running command `task` of a conversation writes, if that can be told.
 #[tauri::command]
 async fn task_output(session: String, task: String) -> Result<Option<PathBuf>, String> {
-    blocking(move || {
-        let temp = if cfg!(unix) {
-            PathBuf::from("/tmp")
-        } else {
-            std::env::temp_dir()
-        };
-        Ok(files::task_output(&temp, &session, &task))
-    })
-    .await
+    blocking(move || Ok(files::task_output(&tasks_temp(), &session, &task))).await
+}
+
+/// Where Claude Code has its temporary files.
+fn tasks_temp() -> PathBuf {
+    if cfg!(unix) {
+        PathBuf::from("/tmp")
+    } else {
+        std::env::temp_dir()
+    }
 }
 
 #[tauri::command]
@@ -446,7 +447,7 @@ async fn git_branch(folder: PathBuf) -> Result<Option<String>, String> {
 
 #[tauri::command]
 async fn read_tail(path: PathBuf) -> Result<String, String> {
-    blocking(move || files::tail(&path)).await
+    blocking(move || files::tail(&tasks_temp(), &path)).await
 }
 
 /// Output arrives as bytes, and the end of the shell as `"exit"`.
