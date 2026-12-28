@@ -24,27 +24,85 @@
 </p>
 
 <p align="center">
-  <img src="docs/chat.png" width="820" alt="A chat with an interactive chart, projects in the sidebar">
+  <img src="docs/board.gif" width="820" alt="Two, three, four, six and nine chats working side by side">
 </p>
 
 ---
 
-## What it does
+## What it adds to Claude Code in the terminal
 
-- **Several chats at once.** One chat, or a board of 2, 3, 4, 6 or 9 cards you can resize and swap. Open more windows if you like.
-- **Several accounts.** Switches automatically before a limit is reached, or ties a chat to one account. Projects and chats are shared
-  between accounts. When every account is full, it tells you which one opens first, and can go on by itself then.
-- **Nothing hidden.** Thoughts, tool calls, subagents, running commands, changed files, context, tokens and estimated cost.
-- **A side panel for each chat.** Background tasks, session details, a real terminal, and a browser that the agent can open, read and click in.
+Claude Code itself runs unmodified underneath. On top of it you get:
+
+| | |
+|---|---|
+| [Chats side by side](#chats-side-by-side) | 1, 2, 3, 4, 6 or 3×3 chats at work at the same time, in one window |
+| [Several accounts](#several-accounts-shared-chats) | Switches before a limit is reached; projects and chats stay shared |
+| [Files and pictures](#files-and-pictures-at-a-glance) | Point at a name to look inside, click to open |
+| [A built-in browser](#a-browser-that-the-agent-can-use) | The agent opens pages, reads, types, clicks and takes screenshots |
+| [Run buttons](#run-commands-with-a-click) | A button on every command in an answer, and a real terminal beside the chat |
+| [Search](#search-every-chat) | Finds words in the messages of all projects |
+
+### Chats side by side
+
+Choose **2, 3, 4, 6 or 3×3** at the top, as in the recording above. Each card is a full chat with its own project, model and account. Resize the cards,
+swap them, or enlarge one. A coloured border shows which one waits for you. Open more windows if you like.
+
+### Several accounts, shared chats
+
+<p align="center">
+  <img src="docs/accounts.gif" width="820" alt="A limit is near, the app switches to the other account and the chat goes on">
+</p>
+
+When an account nears its limit, the next one takes over and the chat goes on. **Projects and chats are shared between the accounts**, so nothing has to
+be moved. You can also tie a chat to one account. When every account is full, the app tells you which one opens first, and can go on by itself then.
+This part needs [`cswap`](#3-more-than-one-claude-account-add-cswap).
+
+### Files and pictures at a glance
+
+<p align="center">
+  <img src="docs/files.gif" width="820" alt="Pointing at a file name shows its content, pointing at a picture shows the picture">
+</p>
+
+Point at a file name in an answer to see what is in it, whether code or a picture. **A click opens it** in its usual program. Scripts open in the text editor and are
+never executed. You can also paste pictures into a message.
+
+### A browser that the agent can use
+
+<p align="center">
+  <img src="docs/browser.gif" width="820" alt="The agent opens a local page, fills in a form, finds the refused address and tries again">
+</p>
+
+Each chat has a browser panel, also for local development servers. The agent has tools to **open, read, type, click, take screenshots and run JavaScript** there, and you see
+the same page while it works. Claude Code's permission rules apply to these tools too. Screenshots work on macOS only for now.
+
+### Run commands with a click
+
+<p align="center">
+  <img src="docs/run.gif" width="820" alt="The Run button beside a command starts it in the terminal of the chat">
+</p>
+
+Commands in an answer get a **Run** button. It starts them in the terminal panel of the same chat, in the right folder.
+
+### Search every chat
+
+<p align="center">
+  <img src="docs/search.gif" width="820" alt="Searching the messages of all projects and opening the chat that was found">
+</p>
+
+`Ctrl/Cmd+Shift+F` searches **what was said** in all projects, not only the titles. You see the match in its conversation and open the chat from there.
+
+### And also
+
 - **Charts and pages in the chat.** The agent can draw interactive charts and show pages it wrote. Tables sort with a click.
-- **Files and pictures.** Paste a picture, hover over a file name for a preview, click to open it.
-- **Search everywhere.** Searches the messages of all projects with `Ctrl/Cmd+Shift+F` and opens the chat at the hit.
+- **Nothing hidden.** Thoughts, tool calls, subagents, running commands, changed files, context, tokens and estimated cost.
 - **Tells you when it matters.** A mark on the project and the chat, a system notification and a soft sound.
 - **Yours to arrange.** Names, icons and order of projects, text size, font, colour, and snow on the start screen.
 
 <p align="center">
-  <img src="docs/board.png" width="820" alt="Board with several chats side by side">
+  <img src="docs/chat.png" width="820" alt="A chat with an interactive chart, projects in the sidebar">
 </p>
+
+<sub>The recordings show the real interface with made-up projects, accounts and answers.</sub>
 
 ## Accounts
 

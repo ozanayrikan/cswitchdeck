@@ -24,27 +24,85 @@
 </p>
 
 <p align="center">
-  <img src="docs/chat.png" width="820" alt="Etkileşimli grafik içeren bir sohbet ve kenar çubuğunda projeler">
+  <img src="docs/board.gif" width="820" alt="Yan yana çalışan iki, üç, dört, altı ve dokuz sohbet">
 </p>
 
 ---
 
-## Neler yapar
+## Terminaldeki Claude Code'a ne katar
 
-- **Aynı anda birden fazla sohbet.** Tek sohbet ya da boyutu ve yeri değişebilen 2, 3, 4, 6, 9 kartlık bir pano. İstersen yeni pencereler de açarsın.
-- **Birden fazla hesap.** Limit dolmadan kendiliğinden geçer ya da sohbeti tek hesaba bağlar. Projeler ve sohbetler hesaplar arasında
-  ortaktır. Bütün hesaplar doluysa ilk hangisinin açılacağını söyler ve istersen o zaman kendiliğinden devam eder.
-- **Gizli bir şey yok.** Düşünceler, araç çağrıları, alt ajanlar, çalışan komutlar, değişen dosyalar, bağlam, token ve tahmini maliyet.
-- **Her sohbete bir yan panel.** Arka plandaki işler, oturum ayrıntıları, gerçek bir terminal ve ajanın sayfa açıp okuyabildiği, tıklayabildiği bir tarayıcı.
+Altta Claude Code değiştirilmeden çalışır. Üstüne şunlar gelir:
+
+| | |
+|---|---|
+| [Yan yana sohbetler](#yan-yana-sohbetler) | Tek pencerede aynı anda çalışan 1, 2, 3, 4, 6 ya da 3×3 sohbet |
+| [Birden fazla hesap](#birden-fazla-hesap-ortak-sohbetler) | Limit dolmadan geçer; projeler ve sohbetler ortak kalır |
+| [Dosya ve görseller](#dosya-ve-görsellere-hızlı-bakış) | Adın üzerinde dur, içini gör; tıkla, açılsın |
+| [Yerleşik tarayıcı](#ajanın-kullanabildiği-tarayıcı) | Ajan sayfa açar, okur, yazar, tıklar ve ekran görüntüsü alır |
+| [Çalıştır düğmeleri](#komutları-tek-tıkla-çalıştır) | Yanıttaki her komutta bir düğme, sohbetin yanında gerçek bir terminal |
+| [Arama](#bütün-sohbetlerde-arama) | Bütün projelerdeki mesajların içinde arar |
+
+### Yan yana sohbetler
+
+Yukarıdaki kayıtta görüldüğü gibi üstten **2'li, 3'lü, 4'lü, 6'lı ya da 3×3** düzeni seç. Her kart kendi projesi, modeli ve hesabı olan tam bir sohbettir. Kartların boyutunu ve
+yerini değiştirebilir, birini büyütebilirsin. Seni bekleyen sohbet renkli kenarlıkla belli olur. İstersen yeni pencereler de açarsın.
+
+### Birden fazla hesap, ortak sohbetler
+
+<p align="center">
+  <img src="docs/accounts.gif" width="820" alt="Limit yaklaşınca uygulama öteki hesaba geçiyor ve sohbet sürüyor">
+</p>
+
+Bir hesabın limiti yaklaşınca sıradaki devralır ve sohbet sürer. **Projeler ve sohbetler hesaplar arasında ortaktır**, hiçbir şeyi taşıman gerekmez. İstersen bir sohbeti
+tek hesaba bağlarsın. Bütün hesaplar doluysa uygulama ilk hangisinin açılacağını söyler ve istersen o zaman kendiliğinden devam eder.
+Bu bölüm için [`cswap`](#3-birden-fazla-claude-hesabın-mı-var-cswapı-ekle) gerekir.
+
+### Dosya ve görsellere hızlı bakış
+
+<p align="center">
+  <img src="docs/files.gif" width="820" alt="Dosya adının üzerinde durunca içeriği, görselin üzerinde durunca görsel görünüyor">
+</p>
+
+Yanıttaki bir dosya adının üzerinde durunca içini görürsün; kod da olur, görsel de. **Tıklayınca** her zamanki programında açılır. Betikler metin düzenleyicide açılır, asla
+çalıştırılmaz. Mesaja görsel de yapıştırabilirsin.
+
+### Ajanın kullanabildiği tarayıcı
+
+<p align="center">
+  <img src="docs/browser.gif" width="820" alt="Ajan yerel bir sayfayı açıyor, formu dolduruyor, reddedilen adresi görüp yeniden deniyor">
+</p>
+
+Her sohbetin bir tarayıcı paneli vardır, yerel geliştirme sunucularını da açar. Ajanın orada **sayfa açma, okuma, yazma, tıklama, ekran görüntüsü alma ve JavaScript çalıştırma**
+araçları vardır; o çalışırken sen de aynı sayfayı görürsün. Claude Code'un izin kuralları bu araçlar için de geçerlidir. Ekran görüntüsü şimdilik yalnızca macOS'ta çalışır.
+
+### Komutları tek tıkla çalıştır
+
+<p align="center">
+  <img src="docs/run.gif" width="820" alt="Komutun yanındaki Çalıştır düğmesi onu sohbetin terminalinde başlatıyor">
+</p>
+
+Yanıttaki komutların üstünde bir **Çalıştır** düğmesi olur. Komutu aynı sohbetin terminal panelinde, doğru klasörde başlatır.
+
+### Bütün sohbetlerde arama
+
+<p align="center">
+  <img src="docs/search.gif" width="820" alt="Bütün projelerin mesajlarında arama ve bulunan sohbeti açma">
+</p>
+
+`Ctrl/Cmd+Shift+F` yalnızca başlıklarda değil, bütün projelerde **konuşulanların içinde** arar. Eşleşmeyi geçtiği konuşmada görür, sohbeti oradan açarsın.
+
+### Ayrıca
+
 - **Sohbette grafik ve sayfa.** Ajan etkileşimli grafik çizebilir, kendi yazdığı sayfayı gösterebilir. Tablolar tıklayınca sıralanır.
-- **Dosya ve görseller.** Görsel yapıştır, dosya adının üzerinde durup önizle, tıklayıp aç.
-- **Her yerde arama.** `Ctrl/Cmd+Shift+F` bütün projelerdeki mesajlarda arar ve sohbeti eşleşen yerde açar.
+- **Gizli bir şey yok.** Düşünceler, araç çağrıları, alt ajanlar, çalışan komutlar, değişen dosyalar, bağlam, token ve tahmini maliyet.
 - **Gerektiğinde haber verir.** Projede ve sohbette işaret, sistem bildirimi ve hafif bir ses.
 - **Kendine göre düzenle.** Projelerin adı, ikonu ve sırası, yazı boyutu, yazı tipi, renk ve başlangıç ekranındaki kar.
 
 <p align="center">
-  <img src="docs/board.png" width="820" alt="Yan yana sohbetlerden oluşan pano">
+  <img src="docs/chat.png" width="820" alt="Etkileşimli grafik içeren bir sohbet ve kenar çubuğunda projeler">
 </p>
+
+<sub>Kayıtlar gerçek arayüzü uydurma projeler, hesaplar ve yanıtlarla gösterir.</sub>
 
 ## Hesaplar
 
