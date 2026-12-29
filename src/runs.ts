@@ -1,7 +1,7 @@
-import { useSyncExternalStore } from "react";
 import * as api from "./api";
 import { Shell } from "./terminal";
 import type { ScreenText } from "./screenText";
+import { Store } from "./store";
 
 /** More is in the terminal itself. */
 const MOST_LINES = 400;
@@ -10,23 +10,6 @@ const REDRAW_MS = 80;
 const WAITS_MS = 2000;
 /** A second click sooner than this is a double click, not a wish to use force. */
 const FORCE_AFTER_MS = 1000;
-
-type Listener = () => void;
-
-/** Tells those who look at it that it has changed. */
-class Store<T> {
-  private readonly listeners = new Set<Listener>();
-  constructor(protected value: T) {}
-  readonly get = () => this.value;
-  readonly subscribe = (listener: Listener) => {
-    this.listeners.add(listener);
-    return () => void this.listeners.delete(listener);
-  };
-  protected set(value: T) {
-    this.value = value;
-    this.listeners.forEach((listener) => listener());
-  }
-}
 
 export type RunState = "running" | "done" | "failed" | "stopped";
 export type RunView = ScreenText & {
@@ -213,6 +196,3 @@ export class Runs extends Store<RunList> {
     }
   }
 }
-
-export const useStore = <T>(store: Store<T>) => 
-  useSyncExternalStore(store.subscribe, store.get, store.get);

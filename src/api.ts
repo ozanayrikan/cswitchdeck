@@ -126,6 +126,18 @@ export const openLink = (url: string) => invoke<void>("open_link", { url, chrome
 export const chatWaits = (id: string, waits: boolean) => invoke<void>("chat_waits", { id, waits });
 export const pageLoaded = () => invoke<void>("page_loaded");
 export const openWindow = () => invoke<void>("open_window");
+/** Resolves to the number of a newer version, if there is one. */
+export const checkUpdate = () => invoke<string | null>("check_update");
+type Progress = { done: number; total: number | null };
+export function downloadUpdate(onProgress: (progress: Progress) => void) {
+  const progress = new Channel<Progress>();
+  progress.onmessage = onProgress;
+  return invoke<void>("download_update", { progress });
+}
+/** What would be lost if the app ended now, in all windows. */
+export const openWork = () => invoke<{ running: number; waiting: number }>("open_work");
+/** The app starts anew in the course of it. */
+export const installUpdate = () => invoke<void>("install_update");
 /** `chat` comes back through `onNotificationClick`. */
 export const notify = (chat: string, title: string, body: string) =>
   invoke<void>("notify", { chat, title, body });

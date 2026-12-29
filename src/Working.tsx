@@ -35,21 +35,30 @@ export function draftSubject({ json }: Extract<Draft, { kind: "tool" }>): string
   return toolSubject(Object.fromEntries(Array.from(fields, ([, name, text]) => [name, JSON.parse(text ?? '""')])));
 }
 
+/** The first line of a command, or what an agent was asked for. */
+const workSubject = ({ name, input }: ReturnType<typeof runningTools>[number]) =>
+  name === "Bash" && typeof input.command === "string"
+    ? (input.command.trim().split("\n")[0] ?? "")
+    : toolSubject(input);
+
+const about = (what: string, subjects: string[]) => [what, subjects.filter(Boolean).join(", ")].filter(Boolean).join(": ");
+
 /** Says in words what goes on. */
 export function activity({ items, phase, draft }: Pick<Conversation, "items" | "phase" | "draft">): string {
   if (phase && phase.kind !== "requesting") return phaseText(phase);
   if (draft?.kind === "thinking") return t("Düşünüyor");
   if (draft) return [t("Hazırlanıyor: {0}", toolName(draft.name)), draftSubject(draft)].filter(Boolean).join(", ");
   const long = longRunning(items);
-  if (long.length > 1) return t("{0} iş sürüyor", long.length);
-  if (long[0]) return isAgent(long[0]) ? t("Alt ajan çalışıyor") : t("Komut çalışıyor");
-  const tools = runningTools(items).map(({ name }) => name);
+  if (long.length > 1) return about(t("{0} iş sürüyor", long.length), long.map(workSubject));
+  if (long[0]) return about(isAgent(long[0]) ? t("Alt ajan çalışıyor") : t("Komut çalışıyor"), [workSubject(long[0])]);
+  const tools = runningTools(items);
   if (tools.length === 0) {
     if (phase) return phaseText(phase);
     const last = items.findLast(({ kind }) => kind !== "user");
     return last?.kind === "text" && last.streaming ? t("Yazıyor") : t("Düşünüyor");
   }
-  return [...new Set(tools.map(toolName))].join(", ");
+  const names = [...new Set(tools.map(({ name }) => toolName(name)))].join(", ");
+  return about(names, tools.map(({ input }) => toolSubject(input)));
 }
 
 /** Work that takes its time. */
@@ -79,7 +88,7 @@ export function Working({ state }: { state: Conversation }) {
           <i />
           <i />
         </div>
-        <span role="status" className={phase?.kind === "retry" ? "ellipsis bad" : "ellipsis"}>
+        <span role="status" title={activity(state)} className={phase?.kind === "retry" ? "ellipsis bad" : "ellipsis"}>
           {activity(state)}
         </span>
         {turn && (

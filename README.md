@@ -119,6 +119,7 @@ Commands in an answer get a **Run** button. It starts the command in the folder 
 ### And also
 
 - **Charts and pages in the chat.** A table of numbers is drawn as an interactive chart, without the agent calling a tool. Tables sort with a click, and the agent can show pages it wrote.
+- **Updates itself.** Settings → Update finds a new version, installs it with one click and opens the app again.
 - **Nothing hidden.** Thoughts, tool calls, subagents, running commands, changed files, context, tokens and estimated cost.
 - **Tells you when it matters.** A mark on the project and the chat, a system notification and a soft sound.
 - **Yours to arrange.** Names, icons and order of projects, text size, font, colour, and snow on the start screen.

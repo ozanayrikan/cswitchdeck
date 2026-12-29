@@ -650,6 +650,105 @@ it("takes back a message that waits", async () => {
   await chat.close();
 });
 
+/** Answers the latest question whether a message can be taken back. */
+const answerWithdrawal = (response: Json) => {
+  const asked = vi
+    .mocked(api.sendToSession)
+    .mock.calls.findLast(([, { request }]) => (request as Json | undefined)?.subtype === "cancel_async_message")?.[1];
+  emit({ type: "control_response", response: { subtype: "success", request_id: asked?.request_id, response } });
+  return (asked?.request as Json).message_uuid;
+};
+const uuidOf = (text: string) =>
+  vi.mocked(api.sendToSession).mock.calls.find(([, { message }]) => (message as Json | undefined)?.content === text)?.[1].uuid;
+
+it("takes a message out of the line, unless the process has begun on it", async () => {
+  const { chat } = create();
+  chat.send("a");
+  await flush();
+  begin();
+  chat.send("b");
+  chat.send("c");
+  await flush();
+  const [b, c] = chat.getSnapshot().queued;
+  expect([b?.text, c?.text]).toEqual(["b", "c"]);
+
+  const taken = chat.takeBack(b?.key ?? "");
+  await flush();
+  expect(answerWithdrawal({ cancelled: true })).toBe(uuidOf("b"));
+  expect(await taken).toBe("b");
+  expect(chat.getSnapshot().queued).toEqual([c]);
+  expect(chat.getSnapshot().items).toMatchObject([{ text: "a" }, { text: "c" }]);
+  expect(chat.getSnapshot().busy).toBe(true);
+
+  const late = chat.takeBack(c?.key ?? "");
+  await flush();
+  answerWithdrawal({ cancelled: false });
+  expect(await late).toBeNull();
+  expect(chat.getSnapshot().items).toMatchObject([{ text: "a" }, { text: "c" }]);
+});
+
+it("is ready when the last message in line is taken back just as the turn ends", async () => {
+  const { chat } = create();
+  chat.send("a");
+  await flush();
+  begin();
+  chat.send("b");
+  await flush();
+  const taken = chat.takeBack(chat.getSnapshot().queued[0]?.key ?? "");
+  await flush();
+  emit({ type: "result", subtype: "success" });
+  expect(chat.getSnapshot().busy).toBe(true);
+  answerWithdrawal({ cancelled: true });
+  expect(await taken).toBe("b");
+  expect(chat.getSnapshot()).toMatchObject({ busy: false, queued: [] });
+});
+
+it("tells of the next answer although a stop came when nothing was left to end", async () => {
+  const { chat, notices } = create();
+  chat.send("a");
+  await flush();
+  begin();
+  chat.send("b");
+  await flush();
+  const taken = chat.takeBack(chat.getSnapshot().queued[0]?.key ?? "");
+  await flush();
+  emit({ type: "result", subtype: "success" });
+  chat.interrupt();
+  answerWithdrawal({ cancelled: true });
+  await taken;
+  chat.send("c");
+  await flush();
+  begin();
+  emit({ type: "result", subtype: "success" });
+  expect(notices).toEqual(["done", "done"]);
+});
+
+it("does not list a message as waiting that is the first after a crash", async () => {
+  const { chat } = create();
+  chat.send("a");
+  await flush();
+  begin();
+  emit({ type: "process_exit", code: 1, stderr: "bozuldu" });
+  chat.send("x");
+  expect(chat.getSnapshot().queued).toEqual([]);
+  await chat.takeBack(chat.getSnapshot().items.at(-1)?.key ?? "");
+  await flush();
+  expect(chat.getSnapshot().busy).toBe(false);
+});
+
+it("does not wait for an answer from a process that ended", async () => {
+  const { chat } = create();
+  chat.send("a");
+  await flush();
+  begin();
+  chat.send("b");
+  await flush();
+  const taken = chat.takeBack(chat.getSnapshot().queued[0]?.key ?? "");
+  await flush();
+  emit({ type: "process_exit", code: 1, stderr: "bozuldu" });
+  expect(await taken).toBeNull();
+});
+
 it("lets go of its idle process when the conversation goes on elsewhere", async () => {
   vi.useFakeTimers();
   try {

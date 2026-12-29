@@ -2,7 +2,8 @@ import { createContext, use, useEffect, useLayoutEffect, useRef, useState } from
 import { placeOf, staysAtEnd } from "./following";
 import { t } from "./i18n";
 import { elapsed, shortTime } from "./model";
-import { useStore, type Run, type Runs } from "./runs";
+import { type Run, type Runs } from "./runs";
+import { useStore } from "./store";
 import { Sign } from "./Sign";
 
 /** The commands of the chat; null where none can be started. */

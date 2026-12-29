@@ -88,6 +88,8 @@ export class PictureDraft {
   }
   remove = (path: string) =>
     this.set({ paths: this.shown.paths.filter((other) => other !== path) });
+  /** Those of a message that is written again. */
+  put = (paths: string[]) => this.set({ paths: [...new Set([...paths, ...this.shown.paths])] });
   take = () => {
     const { paths } = this.shown;
     this.set({ paths: [] });

@@ -1,6 +1,6 @@
 import { explain, locale, t, tr } from "./i18n";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useStore } from "./runs";
+import { useStore } from "./store";
 import * as api from "./api";
 import { openPage, reloadPage, placePage, runInPage, usePage } from "./browser";
 import { useChat, type Chat } from "./chat";

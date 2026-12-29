@@ -210,7 +210,6 @@ impl Processes {
         Ok(())
     }
 
-    #[cfg(any(target_os = "macos", all(test, unix)))]
     pub fn count(&self) -> usize {
         lock(&self.0).running.len()
     }

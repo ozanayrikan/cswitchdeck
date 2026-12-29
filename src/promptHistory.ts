@@ -12,6 +12,10 @@ export function promptsOf(items: Item[]): string[] {
   return asked.filter((text, i) => text !== asked[i - 1]);
 }
 
+/** What the user was writing, also while an earlier prompt is shown; one that was changed is a new draft. */
+export const ownDraft = (prompts: string[], recall: Recall | null, text: string) =>
+  recall && prompts[recall.index] === text ? recall.draft : text;
+
 /**
  * Null when the key is for the text field: arrows still move through a text of
  * several lines, and only leave it at its start or, for a recalled one, its end.

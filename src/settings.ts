@@ -22,6 +22,8 @@ export const DEFAULT_SETTINGS = {
   motion: "system" as "system" | "none",
   snow: true,
   thoughts: true,
+  /** Closing a card of the board goes on to a smaller layout. */
+  shrinkBoard: false,
   /** Goes on by itself when the limit that stopped a chat is over. */
   goOn: false,
   notifyWaiting: true,

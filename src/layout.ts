@@ -26,6 +26,19 @@ export function fitCards(layout: Layout, cards: number): Layout {
   return rows > layout.rows.length ? { ...layout, rows: even(rows) } : layout;
 }
 
+/**
+ * The smallest of the usual layouts for the cards that are left; null for one
+ * card, which needs no board. A layout that is no larger stays as it is.
+ */
+export function shrink(layout: Layout, cards: number): Layout | null {
+  if (cards <= 1) return null;
+  const fitting = PRESETS.find(({ columns, rows }) => columns * rows >= cards);
+  if (!fitting || fitting.columns * fitting.rows >= layout.columns.length * layout.rows.length) {
+    return layout;
+  }
+  return createLayout(fitting.columns, fitting.rows);
+}
+
 /** Moves the border after track `index`; only its two neighbours change size. */
 export function moveBorder(tracks: number[], index: number, delta: number): number[] {
   const before = tracks[index];

@@ -12,9 +12,9 @@ import { startSettings } from "./catalog";
 import { ChatView } from "./ChatView";
 import { Home, type Missing } from "./Home";
 import { SettingsView, type SectionId } from "./SettingsView";
-import { useSettings } from "./settings";
+import { getSettings, useSettings } from "./settings";
 import { BellIcon, PanelIcon, SidebarIcon } from "./icons";
-import { createLayout, fitCards, PRESETS, swap, type Layout } from "./layout";
+import { createLayout, fitCards, PRESETS, shrink, swap, type Layout } from "./layout";
 import {
   fromKnown,
   toKnown,
@@ -395,8 +395,13 @@ export function App() {
     tab.chat.close().catch(showError);
     const rest = tabsRef.current.filter((other) => other.key !== tab.key);
     setTabs((all) => all.filter((other) => other.key !== tab.key));
-    if (activeKey === tab.key) setActiveKey(rest.at(-1)?.key ?? null);
-    if (rest.length === 0 && !board) setHome(true);
+    // Also when none was active, as one of them may now be shown alone.
+    setActiveKey((key) => (rest.some((other) => other.key === key) ? key : (rest.at(-1)?.key ?? null)));
+    const { shrinkBoard } = getSettings();
+    if (shrinkBoard) {
+      setBoard((board) => board && shrink(fitCards(board, rest.length + 1), rest.length));
+    }
+    if (rest.length === 0 && (!board || shrinkBoard)) setHome(true);
   };
 
   const moveSession = (id: string, project: string) => {

@@ -37,6 +37,17 @@ it("says what runs", () => {
   expect(elapsed(0, 100_000)).toBe("1 dk 40 sn");
 });
 
+it("names the command, agent or file that is being worked on", () => {
+  const use = (id: string, name: string, input: Json) => ({
+    type: "assistant",
+    message: { content: [{ type: "tool_use", id, name, input }] },
+  });
+  const test = use("a", "Bash", { command: "npm test\necho done", description: "Run the tests" });
+  expect(activity(run(test))).toBe("Komut çalışıyor: npm test");
+  expect(activity(run(test, use("b", "Task", { description: "Find it" })))).toBe("2 iş sürüyor: npm test, Find it");
+  expect(activity(run(use("a", "Read", { file_path: "/a/b.md" })))).toBe("Oku: /a/b.md");
+});
+
 const start = (content_block: Json) => stream({ type: "content_block_start", content_block });
 const delta = (delta: Json) => stream({ type: "content_block_delta", delta });
 

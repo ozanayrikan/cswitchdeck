@@ -140,7 +140,7 @@ function AccountCard({ account, now, onSwitch, onChange, onRun }: CardProps) {
             {t("Giriş yap")}
           </button>
         ) : (
-          !active && at === 0 && <button onClick={onSwitch}>{t("Bu hesaba geç")}</button>
+          !active && at === 0 && <button className="primary" onClick={onSwitch}>{t("Bu hesaba geç")}</button>
         )}
         <span className="grow" />
         <button onClick={() => setName(alias ?? "")}>{t("Adlandır")}</button>

@@ -10,6 +10,7 @@ import { explain, LANGUAGES, t, tr } from "./i18n";
 import { BackIcon } from "./icons";
 import { baseName, EFFORT_LABELS, fold, type Account, type Looks } from "./model";
 import { chime } from "./notify";
+import { UpdateSettings } from "./UpdateSettings";
 import {
   ACCENTS,
   changeSettings,
@@ -24,6 +25,7 @@ const SECTIONS = [
   ["look", tr("Görünüm")],
   ["chats", tr("Sohbetler")],
   ["news", tr("Bildirimler")],
+  ["update", tr("Güncelleme")],
   ["about", tr("Hakkında")],
 ] as const;
 export type SectionId = (typeof SECTIONS)[number][0];
@@ -195,6 +197,11 @@ function Look() {
         />
       </Group>
       <Group>
+        <Flag
+          name="shrinkBoard"
+          label={t("Sohbet kapanınca düzeni küçült")}
+          help={t("Örneğin 3'lü görünümde birini kapatınca 2'li görünüme geçer.")}
+        />
         <Flag name="snow" label={t("Başlangıç ekranında kar")} />
         <Choice
           label={t("Animasyonlar")}
@@ -374,6 +381,7 @@ export function SettingsView(props: Props) {
     look: <Look />,
     chats: <Chats />,
     news: <News />,
+    update: <UpdateSettings open={!needle && section === "update"} onProblem={onProblem} />,
     about: <About onProblem={onProblem} />,
   };
   return (

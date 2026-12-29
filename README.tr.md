@@ -119,6 +119,7 @@ Yanıttaki komutların üstünde bir **Çalıştır** düğmesi olur. Komutu soh
 ### Ayrıca
 
 - **Sohbette grafik ve sayfa.** Sayı içeren tablolar, ajan araç çağırmadan etkileşimli grafiğe dönüşür. Tablolar tıklayınca sıralanır, ajan kendi yazdığı sayfayı da gösterebilir.
+- **Kendini günceller.** Ayarlar → Güncelleme yeni sürümü bulur, tek tıkla kurar ve uygulamayı yeniden açar.
 - **Gizli bir şey yok.** Düşünceler, araç çağrıları, alt ajanlar, çalışan komutlar, değişen dosyalar, bağlam, token ve tahmini maliyet.
 - **Gerektiğinde haber verir.** Projede ve sohbette işaret, sistem bildirimi ve hafif bir ses.
 - **Kendine göre düzenle.** Projelerin adı, ikonu ve sırası, yazı boyutu, yazı tipi, renk ve başlangıç ekranındaki kar.

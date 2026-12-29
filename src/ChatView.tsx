@@ -8,7 +8,7 @@ import { knownHelpers } from "./catalog";
 import { helpers, latestTurn } from "./conversation";
 import { LiveContext } from "./Live";
 import { FolderContext } from "./FileName";
-import { promptsOf, recallStep } from "./promptHistory";
+import { ownDraft, promptsOf, recallStep } from "./promptHistory";
 import { HANDS_OFF_MS, placeOf, roomFor, staysAtEnd, wantsUp } from "./following";
 import { ArrowUpIcon, PaperclipIcon, StopIcon } from "./icons";
 import { Messages } from "./Messages";
@@ -16,7 +16,7 @@ import { changeSettings, isSend, useSettings } from "./settings";
 import { compactNumber, dayClock, EFFORT_LABELS } from "./model";
 import { useCommands } from "./Commands";
 import { PermissionCard } from "./PermissionCard";
-import { mention, usePictures, withPictures } from "./pictures";
+import { mention, splitPictures, usePictures, withPictures } from "./pictures";
 import { PictureStrip } from "./PictureStrip";
 import { Plan } from "./Plan";
 import { Ring } from "./Ring";
@@ -338,6 +338,30 @@ function ChatComposer({ chat, focused, onSend }: Props & { onSend: (text: string
     field.setSelectionRange(step.text.length, step.text.length);
     return true;
   };
+  /** Puts a message that waits back into the composer, before what is written there. */
+  const editQueued = async (key: string) => {
+    // Without the message the prompts are others, so the draft is looked up in those of before.
+    const prompts = promptsOf(chat.getSnapshot().items);
+    const message = await chat.takeBack(key);
+    if (message === null) return;
+    const { text: taken, paths } = splitPictures(message);
+    chat.pictureDraft.put(paths);
+    const draft = ownDraft(prompts, chat.recall, chat.draft);
+    chat.recall = null;
+    flushSync(() => change([taken, draft].filter((part) => part.trim()).join("\n")));
+    input.current?.focus();
+    input.current?.setSelectionRange(taken.length, taken.length);
+  };
+  /** Whether the key was for the last message in line; an empty composer takes it back. */
+  const takeLast = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    const last = state.queued.at(-1);
+    if (event.key !== "ArrowUp" || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return false;
+    if (!last || text !== "") return false;
+    event.preventDefault();
+    // A key that is held down would take back the others as well.
+    if (!event.repeat) void editQueued(last.key);
+    return true;
+  };
   const attach = async () => {
     const paths = await open({ multiple: true });
     if (!paths) return;
@@ -357,11 +381,27 @@ function ChatComposer({ chat, focused, onSend }: Props & { onSend: (text: string
     >
       <Plan items={state.items} busy={state.busy} />
       {state.queued.length > 0 && (
-        <p className="queued ellipsis" title={state.queued.join("\n")}>
-          {state.queued.length > 1
-            ? t("Sırada {0}: {1}", state.queued.length, state.queued[0])
-            : t("Sırada: {0}", state.queued[0])}
-        </p>
+        <ul className="queued" aria-label={t("Sıradaki mesajlar")}>
+          {state.queued.map(({ key, text: message }) => {
+            const said = splitPictures(message).text || t("Görsel");
+            return (
+              <li key={key}>
+                <button type="button" className="ellipsis" title={`${t("Düzenle")} (↑)\n${said}`} onClick={() => void editQueued(key)}>
+                  {t("Sırada: {0}", said)}
+                </button>
+                <button
+                  type="button"
+                  className="remove"
+                  title={t("Sıradan çıkar")}
+                  aria-label={`${t("Sıradan çıkar")}: ${said}`}
+                  onClick={() => void chat.takeBack(key)}
+                >
+                  ×
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       )}
       {commands.list}
       {commands.badge}
@@ -379,6 +419,7 @@ function ChatComposer({ chat, focused, onSend }: Props & { onSend: (text: string
           // A command that is shown again must not open the list, which takes the arrows too.
           if (chat.recall && goBack(event)) return;
           if (commands.onKeyDown(event)) return;
+          if (takeLast(event)) return;
           if (goBack(event)) return;
           if (isSend(event)) {
             event.preventDefault();

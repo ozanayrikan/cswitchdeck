@@ -35,7 +35,9 @@ const READY: &[u8] = b"\x1b]7717;run\x07";
 /// folder and variables, so that `cd` and `source venv/bin/activate` have an
 /// effect on the next command. Without job control, everything it starts is in
 /// one process group and gets Ctrl+C. What the settings of the shell print is
-/// cleared away, and pagers would wait for keys.
+/// cleared away, and pagers would wait for keys. The bash of macOS
+/// says 0 after a syntax error, so what ended well there is looked over. The
+/// code is handed on in a subshell, as `exit` itself would write its name.
 const RUN: &str = r#"set +m
 __run_state=$1 __run_command=$2 __run_here=$PWD
 set --
@@ -46,7 +48,11 @@ export PAGER=cat GIT_PAGER=cat MANPAGER=cat
 trap '{ export -p >"$__run_state.$$" && mv -f "$__run_state.$$" "$__run_state" && printf "cd -- %q\n" "$PWD" >"$__run_state.cd"; } 2>/dev/null' EXIT
 trap 'exit 130' INT
 printf '\033[H\033[2J\033[3J\033]7717;run\007'
-eval "$__run_command""#;
+eval "$__run_command"
+__run_code=$?
+if [ "$__run_code" = 0 ] && [ -n "$BASH_VERSION" ] &&
+  ! printf '%s\n' "$__run_command" | "$BASH" -O extglob -n 2>/dev/null; then __run_code=2; fi
+(exit "$__run_code")"#;
 
 /// A command of a chat.
 #[derive(Deserialize)]
@@ -73,6 +79,7 @@ struct Carried {
 impl Carried {
     fn new(owner: &str, chat_folder: &Path) -> std::io::Result<Self> {
         let folder = std::env::temp_dir().join(format!("cswitchdeck-{}", uuid::Uuid::new_v4()));
+        #[cfg_attr(not(unix), allow(unused_mut, reason = "only changed on Unix"))]
         let mut builder = std::fs::DirBuilder::new();
         #[cfg(unix)]
         std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
@@ -465,6 +472,7 @@ impl Terminals {
     /// Ends those that match, as closing a terminal window does. Returns the
     /// process groups of the commands among them, which may take no notice.
     fn hang_up(&self, matches: impl Fn(&str, &Terminal) -> bool) -> Vec<u32> {
+        #[cfg_attr(not(unix), allow(unused_mut, reason = "only changed on Unix"))]
         let mut groups = Vec::new();
         self.lock().open.retain(|id, terminal| {
             let ends = matches(id, terminal);
@@ -727,6 +735,7 @@ mod run_tests {
         assert_eq!(bench.run("echo b; exit 3").1, Some(3));
         assert_eq!(bench.run("false").1, Some(1));
         assert_ne!(bench.run("if then").1, Some(0));
+        assert_eq!(bench.run("true # don't").1, Some(0));
     }
 
     #[test]

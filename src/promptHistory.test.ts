@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Item } from "./conversation";
-import { promptsOf, recallStep, type Recall } from "./promptHistory";
+import { ownDraft, promptsOf, recallStep, type Recall } from "./promptHistory";
 
 const end = (text: string) => ({ selectionStart: text.length, selectionEnd: text.length });
 const prompts = ["first", "two\nlines", "/compact"];
@@ -32,4 +32,11 @@ it("leaves the arrows to the field inside a text, and to one that was changed", 
   expect(recallStep(prompts, recall, "two\nlines", "ArrowUp", { selectionStart: 0, selectionEnd: 9 })).toBeNull();
   expect(recallStep(prompts, recall, "changed", "ArrowDown", end("changed"))).toBeNull();
   expect(recallStep([], null, "", "ArrowUp", end(""))).toBeNull();
+});
+
+it("knows the draft behind an earlier prompt, unless that was changed", () => {
+  const recall = { index: 0, draft: "mine" };
+  expect(ownDraft(["old"], recall, "old")).toBe("mine");
+  expect(ownDraft(["old"], recall, "old, changed")).toBe("old, changed");
+  expect(ownDraft(["old"], null, "mine")).toBe("mine");
 });

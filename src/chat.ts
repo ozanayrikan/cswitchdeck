@@ -1,5 +1,5 @@
 import { explain, t } from "./i18n";
-import { PictureDraft, splitPictures } from "./pictures";
+import { PictureDraft } from "./pictures";
 import { useSyncExternalStore } from "react";
 import * as api from "./api";
 import {
@@ -58,7 +58,7 @@ export type ChatSnapshot = Conversation & {
   /** It finished, and the user has not turned to it since. */
   awaitsReply: boolean;
   /** Messages the user sent that wait for the present answer to end. */
-  queued: string[];
+  queued: Queued[];
   /** A limit ended the last turn. */
   limit: LimitHit | null;
   /** Messages wait because the conversation is at work somewhere else. */
@@ -81,7 +81,7 @@ function sameItem(place: string, before: Item[], now: Item[]) {
 }
 
 /** A message and the key of its bubble. */
-type Queued = { key: string; text: string };
+export type Queued = { key: string; text: string };
 
 const FOLLOW_MS = 2000;
 /** Older than any list of the conversations at work. */
@@ -120,6 +120,8 @@ export class Chat {
   private outbox: Queued[] = [];
   /** Handed over, but the process has not begun on them. */
   private sent: (Queued & { uuid: string })[] = [];
+  /** Questions whether a message could still be taken back, by request. */
+  private withdrawals = new Map<string, (cancelled: boolean) => void>();
   /** The process has something to answer. */
   private turn = false;
   /** The old process is being replaced; nothing may start before it is gone. */
@@ -262,8 +264,8 @@ export class Chat {
   }
 
   /** Before a turn has begun, the first in line is the one being answered. */
-  private queued() {
-    const waiting = [...this.sent, ...this.outbox].map(({ text }) => splitPictures(text).text || t("Görsel"));
+  private queued(): Queued[] {
+    const waiting = [...this.sent, ...this.outbox].map(({ key, text }) => ({ key, text }));
     return this.begun || this.ownAccord ? waiting : waiting.slice(1);
   }
 
@@ -421,6 +423,7 @@ export class Chat {
     }
     if (event.type === "result") return this.onResult(event);
     if (event.type === "control_request") this.refuseUnknown(event);
+    if (event.type === "control_response") this.answerWithdrawal(event.response as Json);
     const waiting = this.snapshot.permissions.length;
     const before = this.snapshot;
     this.set(applyEvent(this.snapshot, event));
@@ -580,8 +583,12 @@ export class Chat {
   /** Leaves nothing behind that only the ended process could finish. */
   private processGone(problem?: string) {
     this.process = null;
+    for (const tell of this.withdrawals.values()) tell(false);
+    this.withdrawals.clear();
     this.readTo = null;
     this.turn = false;
+    this.begun = false;
+    this.ownAccord = false;
     this.interrupted = false;
     const tasks = endTasks(this.snapshot.tasks);
     this.set({ ...settle(this.snapshot, problem), background: 0, tasks, cost: 0, apiTotal: 0, heardAt: null });
@@ -785,6 +792,55 @@ export class Chat {
     const waits = this.snapshot.waitsElsewhere || this.leaving || this.isElsewhere();
     if (waits) this.set({ waitsElsewhere: true });
     else void this.deliver();
+  }
+
+  private answerWithdrawal({ request_id, response }: Json) {
+    const tell = this.withdrawals.get(String(request_id));
+    this.withdrawals.delete(String(request_id));
+    tell?.((response as Json | undefined)?.cancelled === true);
+  }
+
+  /** Whether the process gave up a message it was handed; it keeps one it has begun on. */
+  private async withdraw(process: string, message_uuid: string) {
+    const asked = this.control(process, { subtype: "cancel_async_message", message_uuid });
+    const id = `cancel_async_message-${this.requests}`;
+    const answer = new Promise<boolean>((resolve) => this.withdrawals.set(id, resolve));
+    try {
+      await asked;
+    } catch (reason) {
+      this.withdrawals.delete(id);
+      throw reason;
+    }
+    return answer;
+  }
+
+  /** Takes a message out of the line. Resolves to its text, or null when it is too late. */
+  async takeBack(key: string): Promise<string | null> {
+    const handed = this.sent.find((message) => message.key === key);
+    const { process } = this;
+    if (handed && process) {
+      try {
+        if (!(await this.withdraw(process, handed.uuid))) return null;
+      } catch (reason) {
+        if (!hasEnded(reason)) this.fail(reason);
+        return null;
+      }
+    }
+    const message = [...this.sent, ...this.outbox].find((waiting) => waiting.key === key);
+    if (!message) return null;
+    this.sent = this.sent.filter((waiting) => waiting !== message);
+    this.outbox = this.outbox.filter((waiting) => waiting !== message);
+    this.set({ items: this.snapshot.items.filter((item) => item.key !== key) });
+    if (this.sent.length + this.outbox.length > 0) return message.text;
+    if (this.snapshot.waitsElsewhere) this.set({ waitsElsewhere: false });
+    // The turn before it ended meanwhile, so nothing is left to answer.
+    if (this.snapshot.busy && !this.begun && !this.ownAccord) {
+      this.turn = false;
+      // A stop has nothing left to end, and must not count for the next turn.
+      this.interrupted = false;
+      this.set(settle(this.snapshot));
+    }
+    return message.text;
   }
 
   /** Takes back messages that wait for the work elsewhere. */

@@ -17,6 +17,7 @@ mod sessions;
 mod terminal;
 mod tools;
 mod trust;
+mod updates;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -35,6 +36,7 @@ use autoswitch::AutoSwitch;
 use launch::{AccountMode, SessionStart};
 use process::{Event, Processes};
 use terminal::{Run, Terminals};
+use updates::{Progress, Updates};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -303,7 +305,6 @@ impl Waiting {
         self.chats().retain(|_, owner| owner != window);
     }
 
-    #[cfg(any(target_os = "macos", test))]
     fn count(&self) -> usize {
         self.chats().len()
     }
@@ -376,6 +377,47 @@ async fn notify(window: Window, chat: String, title: String, body: String) -> Re
         chat,
     };
     blocking(move || notification::show(&target, &title, &body)).await
+}
+
+/// The number of a newer version, if there is one.
+#[tauri::command]
+async fn check_update(
+    app: AppHandle,
+    updates: State<'_, Updates>,
+) -> Result<Option<String>, String> {
+    updates.check(&app).await
+}
+
+#[tauri::command]
+async fn download_update(
+    updates: State<'_, Updates>,
+    progress: Channel<Progress>,
+) -> Result<(), String> {
+    // Fails only when the window is gone; the package is kept for the others.
+    let tell = |news| drop(progress.send(news));
+    updates.download(tell).await
+}
+
+/// What would be lost if the app ended now, in all windows.
+#[tauri::command]
+fn open_work(processes: State<'_, Processes>, waiting: State<'_, Waiting>) -> Value {
+    json!({ "running": processes.count(), "waiting": waiting.count() })
+}
+
+/// Installs what was downloaded and starts the new version.
+#[tauri::command]
+async fn install_update(app: AppHandle) -> Result<(), String> {
+    let handle = app.clone();
+    blocking(move || {
+        // There the installer ends the app without the usual way out.
+        if cfg!(windows) {
+            handle.state::<Terminals>().close_all();
+            handle.state::<Processes>().stop_all()?;
+        }
+        handle.state::<Updates>().install()
+    })
+    .await?;
+    app.restart()
 }
 
 /// Called when a page loads. Tabs do not survive a reload, so sessions the
@@ -704,10 +746,12 @@ pub fn run() {
     let terminals_at_exit = terminals.clone();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(processes.clone())
         .manage(terminals.clone())
         .manage(Waiting::default())
         .manage(Texts::default())
+        .manage(Updates::default())
         .manage(Arc::new(search::Index::default()))
         .setup(|app| {
             #[cfg(target_os = "macos")]
@@ -762,6 +806,10 @@ pub fn run() {
             open_link,
             chat_waits,
             notify,
+            check_update,
+            download_update,
+            open_work,
+            install_update,
             page_loaded,
             open_window,
             locate_file,
