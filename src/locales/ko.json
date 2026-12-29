@@ -267,7 +267,6 @@
   "Eklenen görsel {0}": "첨부 이미지 {0}",
   "{0}. görseli çıkar": "이미지 {0} 빼기",
   "Çıkar": "빼기",
-  "Görsel okunuyor…": "이미지 읽는 중…",
   "Hepsi bitti": "모두 끝남",
   "{0}: düzenle": "{0}: 편집",
   "Ad": "이름",
@@ -570,5 +569,10 @@
   "Önce güncelleme indirilmeli.": "먼저 업데이트를 다운로드하세요.",
   "Yayımlanmış sürüm bilgisi alınamadı.": "게시된 버전 정보를 가져오지 못했습니다.",
   "Sohbet kapanınca düzeni küçült": "채팅을 닫으면 배치 줄이기",
-  "Örneğin 3'lü görünümde birini kapatınca 2'li görünüme geçer.": "예를 들어 3개 중 하나를 닫으면 2개 보기로 바뀝니다."
+  "Örneğin 3'lü görünümde birini kapatınca 2'li görünüme geçer.": "예를 들어 3개 중 하나를 닫으면 2개 보기로 바뀝니다.",
+  "Ekleniyor…": "추가하는 중…",
+  "Dosya eklenemedi: {0}": "파일을 추가하지 못했습니다: {0}",
+  "Dosya okunamadı.": "파일을 읽지 못했습니다.",
+  "Dosya kaydedilemedi: {0}": "파일을 저장하지 못했습니다: {0}",
+  "{0} çok büyük": "{0}: 파일이 너무 큽니다"
 }

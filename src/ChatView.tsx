@@ -16,7 +16,7 @@ import { changeSettings, isSend, useSettings } from "./settings";
 import { compactNumber, dayClock, EFFORT_LABELS } from "./model";
 import { useCommands } from "./Commands";
 import { PermissionCard } from "./PermissionCard";
-import { mention, splitPictures, usePictures, withPictures } from "./pictures";
+import { splitPictures, useFileDrop, usePictures, withFiles, withPictures } from "./pictures";
 import { PictureStrip } from "./PictureStrip";
 import { Plan } from "./Plan";
 import { Ring } from "./Ring";
@@ -48,11 +48,13 @@ export function ChatView({ chat, focused, arrangement, slot }: ViewProps) {
   const following = useRef(true);
   const column = useRef<HTMLDivElement>(null);
   /** Where the view was at the last look, to tell which way the user scrolls. */
-  const seen = useRef({ top: 0, rest: 0 });
+  const seen = useRef({ top: 0, rest: 0, height: 0 });
   /** The output of the command that was just started, until the user scrolls. */
   const held = useRef<HTMLElement | null>(null);
   /** Runs while the user may be scrolling up; the view is not moved until it ends. */
   const handsOff = useRef<number | undefined>(undefined);
+  /** While a button is down, which may be on the scroll bar. */
+  const pressed = useRef(false);
   const [shown, setShown] = useState(PAGE);
   const working = (state.busy || elsewhere) && state.permissions.length === 0;
   const named = JSON.stringify(agentNames(items));
@@ -67,29 +69,50 @@ export function ChatView({ chat, focused, arrangement, slot }: ViewProps) {
   const look = useCallback((element: HTMLElement) => {
     const now = placeOf(element);
     if (now.top !== seen.current.top) held.current = null;
-    following.current = staysAtEnd(following.current, seen.current, now);
+    const byUser = pressed.current || handsOff.current !== undefined;
+    following.current = staysAtEnd(following.current, seen.current, now, byUser);
     seen.current = now;
+    // The browser would move the view with what changes above, against the end that is followed.
+    element.style.overflowAnchor = following.current ? "none" : "";
+  }, []);
+  const toEnd = useCallback((element: HTMLElement) => {
+    following.current = true;
+    element.style.overflowAnchor = "none";
+    element.scrollTop = element.scrollHeight;
+    seen.current = placeOf(element);
   }, []);
   const follow = useCallback(
     (element: HTMLElement) => {
       // The user may have scrolled without the event being here yet.
       look(element);
       if (!following.current || handsOff.current !== undefined) return;
-      element.scrollTop = element.scrollHeight;
-      seen.current = placeOf(element);
+      toEnd(element);
     },
-    [look],
+    [look, toEnd],
   );
 
   const letGo = () => {
     window.clearTimeout(handsOff.current);
     handsOff.current = window.setTimeout(() => {
+      // What moved until now was the user's.
+      if (scroller.current) look(scroller.current);
       handsOff.current = undefined;
       // Goes on when nothing moved, such as when a box inside took the wheel.
       if (scroller.current) follow(scroller.current);
     }, HANDS_OFF_MS);
   };
   useEffect(() => () => window.clearTimeout(handsOff.current), []);
+  useEffect(() => {
+    const release = () => {
+      if (pressed.current && scroller.current) look(scroller.current);
+      pressed.current = false;
+    };
+    const types = ["pointerup", "pointercancel"];
+    for (const type of types) window.addEventListener(type, release);
+    return () => {
+      for (const type of types) window.removeEventListener(type, release);
+    };
+  }, [look]);
 
   /**
    * Moves no further than it takes to see the output, so that the button that
@@ -139,12 +162,8 @@ export function ChatView({ chat, focused, arrangement, slot }: ViewProps) {
   }, [follow, look]);
 
   useLayoutEffect(() => {
-    const element = scroller.current;
-    following.current = true;
-    if (!element) return;
-    element.scrollTop = element.scrollHeight;
-    seen.current = placeOf(element);
-  }, [arrangement]);
+    if (scroller.current) toEnd(scroller.current);
+  }, [arrangement, toEnd]);
 
   return (
     <div className="chat">
@@ -154,6 +173,7 @@ export function ChatView({ chat, focused, arrangement, slot }: ViewProps) {
         aria-label={t("Sohbet")}
         ref={scroller}
         onScroll={({ currentTarget }) => look(currentTarget)}
+        onPointerDown={({ button, ctrlKey }) => (pressed.current = button === 0 && !ctrlKey)}
         onWheel={(event) => wantsUp(event) && letGo()}
         onKeyDown={(event) => wantsUp(event) && letGo()}
       >
@@ -216,9 +236,11 @@ export function ChatView({ chat, focused, arrangement, slot }: ViewProps) {
         chat={chat}
         focused={focused}
         onSend={(text) => {
-          following.current = true;
           // From here on, only what the user scrolls next counts.
-          if (scroller.current) seen.current = placeOf(scroller.current);
+          window.clearTimeout(handsOff.current);
+          handsOff.current = undefined;
+          pressed.current = false;
+          if (scroller.current) toEnd(scroller.current);
           chat.send(text);
         }}
       />
@@ -362,18 +384,20 @@ function ChatComposer({ chat, focused, onSend }: Props & { onSend: (text: string
     if (!event.repeat) void editQueued(last.key);
     return true;
   };
+  /** After what is written by now, which may be more than when they were chosen. */
+  const addFiles = (paths: string[]) => change(withFiles(chat.draft, paths));
+  const over = useFileDrop(form, chat.pictureDraft, addFiles);
   const attach = async () => {
     const paths = await open({ multiple: true });
     if (!paths) return;
-    const mentions = paths.map(mention).join(" ");
-    change(`${text}${text && !/\s$/.test(text) ? " " : ""}${mentions} `);
+    addFiles(paths);
     input.current?.focus();
   };
 
   return (
     <form
       ref={form}
-      className={`chat-composer glass${state.busy || text || pictures.paths.length > 0 ? "" : " idle"}`}
+      className={`chat-composer glass${state.busy || text || pictures.paths.length > 0 ? "" : " idle"}${over ? " target" : ""}`}
       onSubmit={(event) => {
         event.preventDefault();
         send();

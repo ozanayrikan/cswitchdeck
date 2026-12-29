@@ -106,7 +106,7 @@ export function Thumb({ folder, name, alt }: { folder: string; name: string; alt
       onFocus={({ currentTarget }) => currentTarget.matches(":focus-visible") && show()}
       onBlur={hide}
     >
-      {url && <img src={url} alt={alt} />}
+      {url && <img src={url} alt={alt} draggable={false} />}
       {url &&
         box &&
         createPortal(<img className="image-look" src={url} alt="" style={box} />, document.body)}

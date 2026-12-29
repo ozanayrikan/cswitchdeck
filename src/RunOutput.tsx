@@ -75,12 +75,12 @@ function RunOutput({ runs, run, named }: { runs: Runs; run: Run; named: boolean 
   const box = useRef<HTMLDivElement>(null);
   const output = useRef<HTMLPreElement>(null);
   const follows = useRef(true);
-  const seen = useRef({ top: 0, rest: 0 });
+  const seen = useRef({ top: 0, rest: 0, height: 0 });
   const grown = use(GrownContext);
 
   const look = (element: HTMLElement) => {
     const now = placeOf(element);
-    follows.current = staysAtEnd(follows.current, seen.current, now);
+    follows.current = staysAtEnd(follows.current, seen.current, now, true);
     seen.current = now;
   };
   useLayoutEffect(() => {

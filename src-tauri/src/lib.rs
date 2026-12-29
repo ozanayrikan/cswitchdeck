@@ -461,6 +461,22 @@ async fn save_picture(request: tauri::ipc::Request<'_>) -> Result<PathBuf, Strin
     blocking(move || pictures::save(&std::env::temp_dir(), &bytes)).await
 }
 
+/// Keeps a dropped file, see `pictures::save_file` for the body.
+#[tauri::command]
+async fn save_file(request: tauri::ipc::Request<'_>) -> Result<PathBuf, String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("Dosya okunamadı.".into());
+    };
+    let bytes = bytes.clone();
+    blocking(move || pictures::save_file(&std::env::temp_dir(), &bytes)).await
+}
+
+/// Not async, as the pasteboard is read on the main thread.
+#[tauri::command]
+fn dropped_paths() -> Vec<PathBuf> {
+    pictures::dropped_paths()
+}
+
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Scratch {
@@ -816,6 +832,8 @@ pub fn run() {
             preview_file,
             read_image,
             save_picture,
+            save_file,
+            dropped_paths,
             scratch_folder,
             open_file,
             read_tail,

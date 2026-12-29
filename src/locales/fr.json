@@ -267,7 +267,6 @@
   "Eklenen görsel {0}": "Image jointe {0}",
   "{0}. görseli çıkar": "Retirer l'image {0}",
   "Çıkar": "Retirer",
-  "Görsel okunuyor…": "Lecture de l'image…",
   "Hepsi bitti": "Tout est fini",
   "{0}: düzenle": "{0} : modifier",
   "Ad": "Nom",
@@ -570,5 +569,10 @@
   "Önce güncelleme indirilmeli.": "Télécharge d'abord la mise à jour.",
   "Yayımlanmış sürüm bilgisi alınamadı.": "Aucune information de version publiée n'a été trouvée.",
   "Sohbet kapanınca düzeni küçült": "Réduire la grille à la fermeture d'une discussion",
-  "Örneğin 3'lü görünümde birini kapatınca 2'li görünüme geçer.": "Par exemple, en fermer une sur 3 en laisse 2 côte à côte."
+  "Örneğin 3'lü görünümde birini kapatınca 2'li görünüme geçer.": "Par exemple, en fermer une sur 3 en laisse 2 côte à côte.",
+  "Ekleniyor…": "Ajout en cours…",
+  "Dosya eklenemedi: {0}": "Impossible d'ajouter le fichier : {0}",
+  "Dosya okunamadı.": "Impossible de lire le fichier.",
+  "Dosya kaydedilemedi: {0}": "Impossible d'enregistrer le fichier : {0}",
+  "{0} çok büyük": "{0} est trop volumineux"
 }

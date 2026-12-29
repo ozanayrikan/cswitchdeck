@@ -22,7 +22,7 @@ export function PictureStrip({ from }: { from: ReturnType<typeof usePictures> })
           </button>
         </div>
       ))}
-      {reading && <small role="status">{t("Görsel okunuyor…")}</small>}
+      {reading && <small role="status">{t("Ekleniyor…")}</small>}
       {problem && (
         <small role="alert" className="bad">
           {problem}

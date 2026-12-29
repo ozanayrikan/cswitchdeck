@@ -165,6 +165,7 @@ export function Board(props: Props) {
               className={classes.join(" ")}
               key={tab.key}
               onMouseDown={() => props.onActivate(tab.key)}
+              onDropCapture={({ dataTransfer }) => dataTransfer.types.includes("Files") && props.onActivate(tab.key)}
               {...dropTarget(slot)}
             >
               <CardHead

@@ -267,7 +267,6 @@
   "Eklenen görsel {0}": "附加图片 {0}",
   "{0}. görseli çıkar": "移除图片 {0}",
   "Çıkar": "移除",
-  "Görsel okunuyor…": "正在读取图片…",
   "Hepsi bitti": "全部完成",
   "{0}: düzenle": "{0}：编辑",
   "Ad": "名称",
@@ -570,5 +569,10 @@
   "Önce güncelleme indirilmeli.": "请先下载更新。",
   "Yayımlanmış sürüm bilgisi alınamadı.": "未能获取已发布版本的信息。",
   "Sohbet kapanınca düzeni küçült": "关闭对话时缩小布局",
-  "Örneğin 3'lü görünümde birini kapatınca 2'li görünüme geçer.": "例如，在 3 个并排时关闭一个，就会变为 2 个并排。"
+  "Örneğin 3'lü görünümde birini kapatınca 2'li görünüme geçer.": "例如，在 3 个并排时关闭一个，就会变为 2 个并排。",
+  "Ekleniyor…": "正在添加…",
+  "Dosya eklenemedi: {0}": "无法添加文件：{0}",
+  "Dosya okunamadı.": "无法读取文件。",
+  "Dosya kaydedilemedi: {0}": "无法保存文件：{0}",
+  "{0} çok büyük": "{0} 太大"
 }

@@ -267,7 +267,6 @@
   "Eklenen görsel {0}": "Toegevoegde afbeelding {0}",
   "{0}. görseli çıkar": "Afbeelding {0} verwijderen",
   "Çıkar": "Weghalen",
-  "Görsel okunuyor…": "Afbeelding lezen…",
   "Hepsi bitti": "Alles klaar",
   "{0}: düzenle": "{0}: bewerken",
   "Ad": "Naam",
@@ -570,5 +569,10 @@
   "Önce güncelleme indirilmeli.": "Download eerst de update.",
   "Yayımlanmış sürüm bilgisi alınamadı.": "Geen gegevens van een gepubliceerde versie gevonden.",
   "Sohbet kapanınca düzeni küçült": "Indeling verkleinen als een chat sluit",
-  "Örneğin 3'lü görünümde birini kapatınca 2'li görünüme geçer.": "Sluit je er bijvoorbeeld één van 3, dan blijven er 2 naast elkaar."
+  "Örneğin 3'lü görünümde birini kapatınca 2'li görünüme geçer.": "Sluit je er bijvoorbeeld één van 3, dan blijven er 2 naast elkaar.",
+  "Ekleniyor…": "Toevoegen…",
+  "Dosya eklenemedi: {0}": "Bestand kon niet worden toegevoegd: {0}",
+  "Dosya okunamadı.": "Het bestand kon niet worden gelezen.",
+  "Dosya kaydedilemedi: {0}": "Bestand kon niet worden opgeslagen: {0}",
+  "{0} çok büyük": "{0} is te groot"
 }

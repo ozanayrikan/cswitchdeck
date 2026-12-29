@@ -44,6 +44,8 @@ export const FAILURES = [
   tr("Yayımlanmış sürüm bilgisi alınamadı."),
   tr("Görsel kaydedilemedi: {0}"),
   tr("Görsel okunamadı."),
+  tr("Dosya okunamadı."),
+  tr("Dosya kaydedilemedi: {0}"),
   tr("İşlem tamamlanamadı: {0}"),
   tr("Klasör bulunamadı: {0}"),
   tr("Mesaj gönderilemedi: {0}"),

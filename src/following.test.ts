@@ -5,32 +5,37 @@ const at = (scrollTop: number, scrollHeight = 1000) =>
   placeOf({ scrollTop, scrollHeight, clientHeight: 400 });
 
 it("stays at the end while text is added", () => {
-  expect(staysAtEnd(true, at(600), at(600))).toBe(true);
-  expect(staysAtEnd(true, at(600), at(600, 1300))).toBe(true);
+  expect(staysAtEnd(true, at(600), at(600), false)).toBe(true);
+  expect(staysAtEnd(true, at(600), at(600, 1300), false)).toBe(true);
 });
 
 it("stops when the user scrolls up, even a little and while text is added", () => {
-  expect(staysAtEnd(true, at(600), at(590))).toBe(false);
-  expect(staysAtEnd(true, at(600), at(500, 1300))).toBe(false);
+  expect(staysAtEnd(true, at(600), at(590), false)).toBe(false);
+  expect(staysAtEnd(true, at(600), at(500, 1300), true)).toBe(false);
 });
 
 it("leaves the view alone until the user is back at the end", () => {
-  expect(staysAtEnd(false, at(200), at(200, 1300))).toBe(false);
-  expect(staysAtEnd(false, at(200), at(300))).toBe(false);
-  expect(staysAtEnd(false, at(300), at(560))).toBe(true);
-  expect(staysAtEnd(false, at(300), at(600))).toBe(true);
+  expect(staysAtEnd(false, at(200), at(200, 1300), false)).toBe(false);
+  expect(staysAtEnd(false, at(200), at(300), false)).toBe(false);
+  expect(staysAtEnd(false, at(300), at(560), false)).toBe(true);
+  expect(staysAtEnd(false, at(300), at(600), false)).toBe(true);
 });
 
 it("goes on when the text gets shorter and the browser moves the view", () => {
-  expect(staysAtEnd(true, at(600), at(450, 850))).toBe(true);
+  expect(staysAtEnd(true, at(600), at(450, 850), false)).toBe(true);
+});
+
+it("goes on when the browser moves the view up for something that shrank while text was added", () => {
+  expect(staysAtEnd(true, at(600), at(500, 1100), false)).toBe(true);
+  expect(staysAtEnd(false, at(500), at(400, 1100), false)).toBe(false);
 });
 
 it("goes on when text arrives while the view bounces back from its end", () => {
-  expect(staysAtEnd(true, at(620), at(610, 1100))).toBe(true);
+  expect(staysAtEnd(true, at(620), at(610, 1100), false)).toBe(true);
 });
 
 it("does not take a view that moves with what grows above it for the user's wish", () => {
-  expect(staysAtEnd(false, at(550), at(650, 1100))).toBe(false);
+  expect(staysAtEnd(false, at(550), at(650, 1100), false)).toBe(false);
 });
 
 it("makes room for an output only when it does not fit, and keeps its command in view", () => {

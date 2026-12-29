@@ -267,7 +267,6 @@
   "Eklenen görsel {0}": "Attached image {0}",
   "{0}. görseli çıkar": "Remove image {0}",
   "Çıkar": "Remove",
-  "Görsel okunuyor…": "Reading image…",
   "Hepsi bitti": "All done",
   "{0}: düzenle": "{0}: edit",
   "Ad": "Name",
@@ -570,5 +569,10 @@
   "Önce güncelleme indirilmeli.": "Download the update first.",
   "Yayımlanmış sürüm bilgisi alınamadı.": "No details of a published version could be read.",
   "Sohbet kapanınca düzeni küçült": "Shrink the layout when a chat is closed",
-  "Örneğin 3'lü görünümde birini kapatınca 2'li görünüme geçer.": "For example, closing one of 3 leaves 2 side by side."
+  "Örneğin 3'lü görünümde birini kapatınca 2'li görünüme geçer.": "For example, closing one of 3 leaves 2 side by side.",
+  "Ekleniyor…": "Adding…",
+  "Dosya eklenemedi: {0}": "The file could not be added: {0}",
+  "Dosya okunamadı.": "The file could not be read.",
+  "Dosya kaydedilemedi: {0}": "The file could not be saved: {0}",
+  "{0} çok büyük": "{0} is too large"
 }

@@ -1,5 +1,5 @@
 import { t } from "./i18n";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   knownCommands,
   knownHelpers,
@@ -13,7 +13,7 @@ import { isSend } from "./settings";
 import type { SectionId } from "./SettingsView";
 import { useCommands } from "./Commands";
 import { ArrowUpIcon } from "./icons";
-import { usePictures, withPictures, type PictureDraft } from "./pictures";
+import { useFileDrop, usePictures, withFiles, withPictures, type PictureDraft } from "./pictures";
 import { PictureStrip } from "./PictureStrip";
 import { blocked, dayClock, EFFORT_LABELS, nextFree, type Account, type AccountMode, type Project } from "./model";
 
@@ -92,6 +92,8 @@ export function Home(props: Props) {
   const commands = useCommands(prompt, known, props.onPrompt);
 
   const pictures = usePictures(props.pictureDraft);
+  const form = useRef<HTMLFormElement>(null);
+  const over = useFileDrop(form, props.pictureDraft, (paths) => props.onPrompt(withFiles(prompt, paths)));
   const start = () => {
     if (!project || pictures.reading) return;
     props.onStart({
@@ -148,7 +150,8 @@ export function Home(props: Props) {
         )}
 
         <form
-          className="composer glass"
+          ref={form}
+          className={over ? "composer glass target" : "composer glass"}
           data-snow
           onSubmit={(event) => {
             event.preventDefault();

@@ -72,6 +72,16 @@ export const openFile = (folder: string, name: string) =>
   invoke<void>("open_file", { folder, name });
 /** Keeps a picture as a temporary file and tells where. */
 export const savePicture = (bytes: Uint8Array) => invoke<string>("save_picture", bytes);
+/** Keeps a copy of a file as a temporary file and tells where. */
+export const saveFile = (name: string, bytes: Uint8Array) => {
+  const head = new TextEncoder().encode(`${name}\0`);
+  const body = new Uint8Array(head.length + bytes.length);
+  body.set(head);
+  body.set(bytes, head.length);
+  return invoke<string>("save_file", body);
+};
+/** Where the files of the current drop are; empty when the system does not tell. */
+export const droppedPaths = () => invoke<string[]>("dropped_paths");
 export const scratchFolder = () => invoke<{ path: string; isNew: boolean }>("scratch_folder");
 /** Where a running command writes; null when that cannot be told. */
 export const taskOutput = (session: string, task: string) =>
