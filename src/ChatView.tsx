@@ -390,7 +390,7 @@ function ChatComposer({ chat, focused, onSend }: Props & { onSend: (text: string
   const attach = async () => {
     const paths = await open({ multiple: true });
     if (!paths) return;
-    addFiles(paths);
+    chat.pictureDraft.choose(paths);
     input.current?.focus();
   };
 

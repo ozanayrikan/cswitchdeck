@@ -18,6 +18,9 @@ const MENTION = /\s*@(?:"([^"\n]*[\\/]shiftdeck[\\/]picture-\d+\.\w+)"|(\S*[\\/]
 
 export const mention = (path: string) => (/\s/.test(path) ? `@"${path}"` : `@${path}`);
 
+/** What would end a mention early, so that the rest of a name reads as the user's words. */
+const UNNAMEABLE = /["\p{Cc}\u2028\u2029]/u;
+
 /** The files named at the end of what is written so far. */
 export const withFiles = (text: string, paths: string[]) =>
   paths.length === 0 ? text : `${text}${text && !/\s$/.test(text) ? " " : ""}${paths.map(mention).join(" ")} `;
@@ -51,7 +54,7 @@ export function placesOf(names: string[], paths: string[]): (string | undefined)
 
 async function copy(file: File): Promise<string> {
   if (file.size > MAX_COPY) throw new Error(t("{0} çok büyük", file.name));
-  return api.saveFile(file.name, new Uint8Array(await file.arrayBuffer()));
+  return api.saveFile(file.name.replace(/["\p{Cc}\u2028\u2029\\/]/gu, "_"), new Uint8Array(await file.arrayBuffer()));
 }
 
 /** Redraws what is too large or of another type. */
@@ -122,7 +125,9 @@ export class PictureDraft {
         files.map(async (file, i) => {
           // One that cannot be drawn here goes along as a file.
           const picture = isPicture(file) ? await save(file).catch(() => null) : null;
-          return picture ? { picture } : { path: places[i] ?? (await copy(file)) };
+          if (picture) return { picture };
+          const place = places[i];
+          return { path: place && !UNNAMEABLE.test(place) ? place : await copy(file) };
         }),
       );
       const done = added.flatMap((one) => (one.status === "fulfilled" ? one.value : []));
@@ -139,6 +144,16 @@ export class PictureDraft {
     } finally {
       this.set({ reading: this.shown.reading - 1 });
     }
+  }
+  /** Adds files that were chosen by their path. */
+  choose(chosen: string[]) {
+    const failed = chosen.filter((path) => UNNAMEABLE.test(path));
+    // As in `drop`.
+    if (this.shown.reading === 0) this.set({ problem: null });
+    if (failed.length > 0) this.set({ problem: t("Dosya eklenemedi: {0}", failed.join(", ")) });
+    this.set({
+      files: [...this.shown.files, ...chosen.filter((path) => !UNNAMEABLE.test(path))],
+    });
   }
   takeFiles = () => {
     const { files } = this.shown;

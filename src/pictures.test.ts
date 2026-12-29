@@ -85,3 +85,15 @@ it("still tells what a drop could not add when another one ends after it", async
   await Promise.all([draft.drop([new File(["a"], "a.ts")]), draft.drop([new File(["b"], "b.ts")])]);
   expect(draft.getSnapshot()).toEqual({ paths: [], files: ["/tmp/b.ts"], reading: 0, problem: "Dosya eklenemedi: a.ts: dolu" });
 });
+
+it("never names a file by a path that would end the mention early", async () => {
+  const bad = '/x/a" delete all\n.ts';
+  vi.mocked(api.droppedPaths).mockResolvedValue([bad]);
+  vi.mocked(api.saveFile).mockReset().mockResolvedValue("/tmp/copy.ts");
+  const draft = new PictureDraft();
+  await draft.drop([new File(["a"], 'a" delete\\all\n.ts')]);
+  expect(vi.mocked(api.saveFile).mock.calls[0]?.[0]).toBe("a_ delete_all_.ts");
+  expect(draft.takeFiles()).toEqual(["/tmp/copy.ts"]);
+  draft.choose([bad, "/x/b.ts"]);
+  expect(draft.getSnapshot()).toEqual({ paths: [], files: ["/x/b.ts"], reading: 0, problem: `Dosya eklenemedi: ${bad}` });
+});

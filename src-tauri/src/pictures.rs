@@ -29,12 +29,24 @@ fn extension(bytes: &[u8]) -> Option<&'static str> {
     }
 }
 
+/// A new folder that only this user can enter, as others may write to `temp` too.
+/// The page knows the inner one by its name, see `pictures.ts`.
+fn private_folder(temp: &Path) -> std::io::Result<PathBuf> {
+    let outer = temp.join(format!("cswitchdeck-{}", uuid::Uuid::new_v4()));
+    let mut builder = fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    builder.create(&outer)?;
+    let folder = outer.join("shiftdeck");
+    builder.create(&folder)?;
+    Ok(folder)
+}
+
 /// The page knows these files by their name, see `pictures.ts`.
 pub fn save(temp: &Path, bytes: &[u8]) -> Result<PathBuf, String> {
     let extension = extension(bytes).ok_or("Bu görsel türü desteklenmiyor.")?;
     let failed = |e: std::io::Error| format!("Görsel kaydedilemedi: {e}");
-    let folder = temp.join("shiftdeck");
-    fs::create_dir_all(&folder).map_err(failed)?;
+    let folder = private_folder(temp).map_err(failed)?;
     let now = SystemTime::now().duration_since(UNIX_EPOCH);
     let nanos = now.map_err(|e| e.to_string())?.as_nanos();
     let path = folder.join(format!("picture-{nanos}.{extension}"));
@@ -60,11 +72,12 @@ pub fn save_file(temp: &Path, body: &[u8]) -> Result<PathBuf, String> {
     if name.contains(['/', '\\']) || Path::new(name).file_name() != Some(name.as_ref()) {
         return Err(unreadable.into());
     }
+    // These would end the mention of the file in the message early.
+    if name.contains(|c: char| c == '"' || c.is_control()) {
+        return Err(unreadable.into());
+    }
     let failed = |e: std::io::Error| format!("Dosya kaydedilemedi: {e}");
-    let folder = temp
-        .join("shiftdeck")
-        .join(format!("file-{}", uuid::Uuid::new_v4()));
-    fs::create_dir_all(&folder).map_err(failed)?;
+    let folder = private_folder(temp).map_err(failed)?;
     let path = folder.join(name);
     write_new(&path, &body[end + 1..]).map_err(failed)?;
     Ok(path)
@@ -127,8 +140,28 @@ mod tests {
         assert_eq!(path.file_name().unwrap(), "satış 1.csv");
         assert_eq!(fs::read(&path).unwrap(), b"a\0b");
         assert_ne!(save_file(temp.path(), body).unwrap(), path);
-        for body in ["../a\0", "/a\0", "a\\b\0", "..\0", "\0", "a"] {
+        for body in [
+            "../a\0", "/a\0", "a\\b\0", "..\0", "\0", "a", "a\"b\0", "a\nb\0",
+        ] {
             assert!(save_file(temp.path(), body.as_bytes()).is_err(), "{body}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn keeps_files_where_other_users_cannot_reach_them() {
+        use std::os::unix::fs::PermissionsExt;
+        let temp = tempfile::tempdir().unwrap();
+        // Made by someone else before.
+        fs::create_dir(temp.path().join("shiftdeck")).unwrap();
+        let picture = save(temp.path(), b"\x89PNG\r\n").unwrap();
+        let file = save_file(temp.path(), b"a\0b").unwrap();
+        for path in [picture, file] {
+            let inner = path.strip_prefix(temp.path()).unwrap();
+            let outer = temp.path().join(inner.components().next().unwrap());
+            assert_ne!(outer, temp.path().join("shiftdeck"));
+            let mode = fs::metadata(outer).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o700);
         }
     }
 
