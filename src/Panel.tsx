@@ -1,5 +1,6 @@
 import { explain, locale, t, tr } from "./i18n";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useStore } from "./runs";
 import * as api from "./api";
 import { openPage, reloadPage, placePage, runInPage, usePage } from "./browser";
 import { useChat, type Chat } from "./chat";
@@ -130,8 +131,25 @@ function Tasks({ chat }: { chat: Chat }) {
 
 function TerminalTab({ chat }: { chat: Chat }) {
   const place = useRef<HTMLDivElement>(null);
-  useEffect(() => (place.current ? chat.shell.attach(place.current) : undefined), [chat]);
-  return <div className="terminal" ref={place} />;
+  const { opened } = useStore(chat.runs);
+  useEffect(
+    () => (place.current ? chat.shell.attach(place.current) : undefined),
+    // The chat has another shell for each command that is opened.
+    [chat, opened],
+  );
+  return (
+    <>
+      {opened && (
+        <div className="terminal-head">
+          <code className="ellipsis" title={opened.command}>
+            {opened.command}
+          </code>
+          <button onClick={chat.runs.leave}>{t("Kendi terminaline dön")}</button>
+        </div>
+      )}
+      <div className="terminal" ref={place} />
+    </>
+  );
 }
 
 /** Whether something of ours lies over the place. */

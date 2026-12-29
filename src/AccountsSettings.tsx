@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { AutoSwitch } from "./Accounts";
 import * as api from "./api";
-import { Meter } from "./Accounts";
+import { Meter, UsageProblem } from "./Accounts";
 import { t } from "./i18n";
 import { dayClock, freeAt, needsLogin, type Account } from "./model";
 import { Choice, Group, Row, Toggle } from "./SettingsView";
@@ -133,6 +133,7 @@ function AccountCard({ account, now, onSwitch, onChange, onRun }: CardProps) {
       </div>
       <Meter name={t("5 saat")} window={account.fiveHour} now={now} reset />
       <Meter name={t("7 gün")} window={account.sevenDay} now={now} reset />
+      <UsageProblem account={account} />
       <div className="account-actions">
         {login ? (
           <button className="primary" onClick={() => onRun(`cswap login ${number}`)}>

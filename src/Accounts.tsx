@@ -9,6 +9,7 @@ import {
   nextFree,
   totalUsage,
   usagePercent,
+  usageProblem,
   type Account,
   type UsageWindow,
 } from "./model";
@@ -40,6 +41,12 @@ export function Meter({ name, window, now, reset }: MeterProps) {
   );
 }
 
+/** Says below the meters that they are not current. */
+export function UsageProblem({ account }: { account: Account }) {
+  const problem = usageProblem(account);
+  return problem && <small className="usage-problem">{problem}</small>;
+}
+
 type UsageProps = {
   name: string;
   window: "fiveHour" | "sevenDay";
@@ -52,12 +59,14 @@ function TotalUsage({ name, short, window, accounts, now }: UsageProps & { short
   const { percent, known } = totalUsage(accounts, window, now);
   const scope =
     known === accounts.length ? t("{0} hesap", known) : t("{0} hesaptan {1} tanesi", accounts.length, known);
-  const label =
+  const use =
     percent === null
       ? t("{0}: kullanım bilinmiyor", name)
       : t("Toplam {0} kullanımı: {1} ({2})", name, showPercent(percent), scope);
+  const problem = accounts.map(usageProblem).find(Boolean);
+  const label = problem ? `${use}. ${problem}` : use;
   return (
-    <span className="usage" role="img" aria-label={label} title={label}>
+    <span className={problem ? "usage old" : "usage"} role="img" aria-label={label} title={label}>
       <Ring percent={percent ?? 0} high={percent !== null && percent >= 90} />
       <span>
         <b>{percent === null ? "?" : showPercent(percent)}</b>
@@ -139,6 +148,7 @@ export function Accounts({ accounts, autoSwitch, now, settingsOpen, onSwitch, on
               </div>
               <Meter name={t("5 saat")} window={account.fiveHour} now={now} />
               <Meter name={t("7 gün")} window={account.sevenDay} now={now} />
+              <UsageProblem account={account} />
             </div>
           ))}
           <label className="auto-switch" title={t("Etkin hesap limitine yaklaşınca ötekine geçer")}>

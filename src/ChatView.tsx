@@ -1,5 +1,6 @@
 import { t, tr, percent as showPercent } from "./i18n";
-import { use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { flushSync } from "react-dom";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useChat, type Chat } from "./chat";
 import { AgentsContext, agentNames } from "./agents";
@@ -7,9 +8,9 @@ import { knownHelpers } from "./catalog";
 import { helpers, latestTurn } from "./conversation";
 import { LiveContext } from "./Live";
 import { FolderContext } from "./FileName";
-import { placeOf, staysAtEnd } from "./following";
+import { promptsOf, recallStep } from "./promptHistory";
+import { HANDS_OFF_MS, placeOf, roomFor, staysAtEnd, wantsUp } from "./following";
 import { ArrowUpIcon, PaperclipIcon, StopIcon } from "./icons";
-import { ShellContext } from "./Markdown";
 import { Messages } from "./Messages";
 import { changeSettings, isSend, useSettings } from "./settings";
 import { compactNumber, dayClock, EFFORT_LABELS } from "./model";
@@ -19,6 +20,7 @@ import { mention, usePictures, withPictures } from "./pictures";
 import { PictureStrip } from "./PictureStrip";
 import { Plan } from "./Plan";
 import { Ring } from "./Ring";
+import { GrownContext, RunsContext } from "./RunOutput";
 import { ElsewhereContext, Working } from "./Working";
 
 const PAGE = 150;
@@ -47,6 +49,10 @@ export function ChatView({ chat, focused, arrangement, slot }: ViewProps) {
   const column = useRef<HTMLDivElement>(null);
   /** Where the view was at the last look, to tell which way the user scrolls. */
   const seen = useRef({ top: 0, rest: 0 });
+  /** The output of the command that was just started, until the user scrolls. */
+  const held = useRef<HTMLElement | null>(null);
+  /** Runs while the user may be scrolling up; the view is not moved until it ends. */
+  const handsOff = useRef<number | undefined>(undefined);
   const [shown, setShown] = useState(PAGE);
   const working = (state.busy || elsewhere) && state.permissions.length === 0;
   const named = JSON.stringify(agentNames(items));
@@ -60,6 +66,7 @@ export function ChatView({ chat, focused, arrangement, slot }: ViewProps) {
 
   const look = useCallback((element: HTMLElement) => {
     const now = placeOf(element);
+    if (now.top !== seen.current.top) held.current = null;
     following.current = staysAtEnd(following.current, seen.current, now);
     seen.current = now;
   }, []);
@@ -67,8 +74,40 @@ export function ChatView({ chat, focused, arrangement, slot }: ViewProps) {
     (element: HTMLElement) => {
       // The user may have scrolled without the event being here yet.
       look(element);
-      if (!following.current) return;
+      if (!following.current || handsOff.current !== undefined) return;
       element.scrollTop = element.scrollHeight;
+      seen.current = placeOf(element);
+    },
+    [look],
+  );
+
+  const letGo = () => {
+    window.clearTimeout(handsOff.current);
+    handsOff.current = window.setTimeout(() => {
+      handsOff.current = undefined;
+      // Goes on when nothing moved, such as when a box inside took the wheel.
+      if (scroller.current) follow(scroller.current);
+    }, HANDS_OFF_MS);
+  };
+  useEffect(() => () => window.clearTimeout(handsOff.current), []);
+
+  /**
+   * Moves no further than it takes to see the output, so that the button that
+   * was clicked stays under the pointer while there is room.
+   */
+  const keepInView = useCallback(
+    (output: HTMLElement, isNew: boolean) => {
+      const element = scroller.current;
+      if (!element) return;
+      look(element);
+      if (isNew) held.current = output;
+      if (!isNew && handsOff.current !== undefined) return;
+      if (!following.current && held.current !== output) return;
+      const view = element.getBoundingClientRect();
+      const { top, bottom } = output.getBoundingClientRect();
+      // The composer lies over the padding at the end.
+      const end = view.bottom - parseFloat(getComputedStyle(element).paddingBottom);
+      element.scrollTop += roomFor({ top: top - view.top, bottom: bottom - view.top }, end - view.top);
       seen.current = placeOf(element);
     },
     [look],
@@ -82,7 +121,7 @@ export function ChatView({ chat, focused, arrangement, slot }: ViewProps) {
   // Stays at the end while new text arrives, unless the user scrolled up.
   useLayoutEffect(() => {
     if (scroller.current) follow(scroller.current);
-  }, [follow, items, state.permissions, state.busy, elsewhere]);
+  }, [follow, items, state.draft, state.permissions, state.busy, elsewhere]);
 
   useEffect(() => {
     const element = scroller.current;
@@ -115,6 +154,8 @@ export function ChatView({ chat, focused, arrangement, slot }: ViewProps) {
         aria-label={t("Sohbet")}
         ref={scroller}
         onScroll={({ currentTarget }) => look(currentTarget)}
+        onWheel={(event) => wantsUp(event) && letGo()}
+        onKeyDown={(event) => wantsUp(event) && letGo()}
       >
         <div className="messages-column" ref={column}>
           {first > 0 && (
@@ -124,7 +165,8 @@ export function ChatView({ chat, focused, arrangement, slot }: ViewProps) {
           )}
           {state.loading && <p className="note info">{t("Sohbet yükleniyor…")}</p>}
           <FolderContext value={chat.folder}>
-          <ShellContext value={chat.runInShell}>
+          <RunsContext value={chat.runs}>
+          <GrownContext value={keepInView}>
           <AgentsContext value={agents}>
           <LiveContext value={live}>
           <Messages
@@ -142,7 +184,8 @@ export function ChatView({ chat, focused, arrangement, slot }: ViewProps) {
           ))}
           </LiveContext>
           </AgentsContext>
-          </ShellContext>
+          </GrownContext>
+          </RunsContext>
           </FolderContext>
           {state.waitsElsewhere && (
             <div className="permission">
@@ -282,6 +325,19 @@ function ChatComposer({ chat, focused, onSend }: Props & { onSend: (text: string
     change("");
     onSend(withPictures(message, pictures.take()));
   };
+  /** Whether the key was for going through earlier messages. */
+  const goBack = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return false;
+    const field = event.currentTarget;
+    const step = recallStep(promptsOf(state.items), chat.recall, text, event.key, field);
+    if (!step) return false;
+    event.preventDefault();
+    chat.recall = step.recall;
+    // Before the caret is put at its end.
+    flushSync(() => change(step.text));
+    field.setSelectionRange(step.text.length, step.text.length);
+    return true;
+  };
   const attach = async () => {
     const paths = await open({ multiple: true });
     if (!paths) return;
@@ -320,7 +376,10 @@ function ChatComposer({ chat, focused, onSend }: Props & { onSend: (text: string
         onPaste={pictures.onPaste}
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing) return;
+          // A command that is shown again must not open the list, which takes the arrows too.
+          if (chat.recall && goBack(event)) return;
           if (commands.onKeyDown(event)) return;
+          if (goBack(event)) return;
           if (isSend(event)) {
             event.preventDefault();
             send();

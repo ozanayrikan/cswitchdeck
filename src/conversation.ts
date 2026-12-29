@@ -107,6 +107,12 @@ export type Phase =
   | { kind: "requesting" | "compacting" }
   | { kind: "retry"; attempt: number; max: number };
 
+/** What the model is at that is no item yet. */
+export type Draft =
+  | { kind: "thinking"; text: string }
+  /** `json` is the input as far as it is written. */
+  | { kind: "tool"; name: string; json: string };
+
 export type Hook = { name: string; runs: number; failures: number };
 /** About the session as a whole. */
 export type Facts = {
@@ -151,6 +157,9 @@ export const newTurn = (startedAt: number): Turn => ({
 
 export type Conversation = {
   phase: Phase | null;
+  draft: Draft | null;
+  /** When the process last said anything; null for one that is not ours. */
+  heardAt: number | null;
   facts: Facts;
   /** Estimated cost since the process started, in dollars. */
   cost: number;
@@ -179,6 +188,8 @@ export type Conversation = {
 
 export const emptyConversation: Conversation = {
   phase: null,
+  draft: null,
+  heardAt: null,
   facts: {
     version: null,
     account: null,
@@ -322,7 +333,7 @@ function onAssistant(state: Conversation, event: Json): Conversation {
   const model = string(object(event.message).model);
   let next =
     tokens > 0 ? { ...state, contextTokens: tokens, model: model ?? state.model } : state;
-  next = count(next, string(object(event.message).id), number(usage.output_tokens), timeOf(event) ?? undefined);
+  next = count({ ...next, draft: null }, string(object(event.message).id), number(usage.output_tokens), timeOf(event) ?? undefined);
   const at = timeOf(event);
   const thought = event.thinking_duration_ms ?? event.thinkingDurationMs;
   const ms = typeof thought === "number" ? thought : null;
@@ -419,7 +430,7 @@ function onStream(state: Conversation, event: Json): Conversation {
   const inner = object(event.event);
   if (inner.type === "message_start") {
     const next = count(
-      { ...state, busy: true, phase: null },
+      { ...state, busy: true, phase: null, draft: null },
       string(object(inner.message).id),
       0,
     );
@@ -429,12 +440,29 @@ function onStream(state: Conversation, event: Json): Conversation {
   if (inner.type === "message_delta") {
     return count(state, null, number(object(inner.usage).output_tokens));
   }
-  if (inner.type === "content_block_start" && object(inner.content_block).type === "text") {
-    const key = `stream-${string(event.uuid) ?? state.items.length}`;
-    return push(state, { kind: "text", key, text: "", streaming: true });
+  if (inner.type === "content_block_stop") return state.draft ? { ...state, draft: null } : state;
+  if (inner.type === "content_block_start") {
+    const { type, name } = object(inner.content_block);
+    if (type === "text") {
+      const key = `stream-${string(event.uuid) ?? state.items.length}`;
+      return push(state, { kind: "text", key, text: "", streaming: true });
+    }
+    if (type === "thinking") return { ...state, draft: { kind: "thinking", text: "" } };
+    if (type === "tool_use") {
+      return { ...state, draft: { kind: "tool", name: string(name) ?? "?", json: "" } };
+    }
+    return state;
   }
   if (inner.type === "content_block_delta") {
-    const text = string(object(inner.delta).text);
+    const { thinking, partial_json, text: said } = object(inner.delta);
+    const { draft } = state;
+    if (draft?.kind === "thinking" && string(thinking)) {
+      return { ...state, draft: { ...draft, text: draft.text + string(thinking) } };
+    }
+    if (draft?.kind === "tool" && string(partial_json)) {
+      return { ...state, draft: { ...draft, json: draft.json + string(partial_json) } };
+    }
+    const text = string(said);
     if (!text) return state;
     return (
       changeLast(
@@ -579,11 +607,11 @@ function onSystem(state: Conversation, event: Json): Conversation {
     case "status": {
       const { status } = event;
       const phase = status === "requesting" || status === "compacting" ? { kind: status } : null;
-      return { ...next, phase: phase as Phase | null };
+      return { ...next, phase: phase as Phase | null, draft: null };
     }
     case "api_retry": {
       const [attempt, max] = [number(event.attempt), number(event.max_retries)];
-      return { ...next, phase: { kind: "retry", attempt, max } };
+      return { ...next, phase: { kind: "retry", attempt, max }, draft: null };
     }
     case "thinking_tokens": {
       const turn = next.turn ?? newTurn(Date.now());
@@ -663,6 +691,7 @@ export function settle(state: Conversation, problem?: string): Conversation {
     ...state,
     busy: false,
     phase: null,
+    draft: null,
     permissions: [],
     items: state.items
       .filter((item) => item.kind !== "text" || !item.streaming || item.text !== "")

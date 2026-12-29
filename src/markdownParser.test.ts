@@ -45,3 +45,19 @@ it("reads inline marks and leaves code and arithmetic alone", () => {
     url: "https://a.b/c",
   });
 });
+
+it("reads tables drawn with lines, but leaves other drawings alone", () => {
+  const box = ["┌─────┬────┐", "│ ad  │ ms │", "├─────┼────┤", "│ a   │ 12 │", "│ b   │ 30 │", "└─────┴────┘"].join("\n");
+  const table = { kind: "table", head: ["ad", "ms"], rows: [["a", "12"], ["b", "30"]] };
+  expect(parseBlocks(box)).toEqual([table]);
+  expect(parseBlocks(`\`\`\`\n${box}\n\`\`\``)).toEqual([table]);
+  const ruled = ["+---+----+", "| a | b  |", "+---+----+", "| x | on |", "|   | e  |", "+---+----+", "| y | 2  |", "+---+----+"];
+  expect(parseBlocks(ruled.join("\n"))).toEqual([{ kind: "table", head: ["a", "b"], rows: [["x", "on e"], ["y", "2"]] }]);
+  const drawing = "```\n┌────────┐\n│ client │\n└───┬────┘\n    │\n```";
+  expect(parseBlocks(drawing)).toMatchObject([{ kind: "code" }]);
+});
+
+it("keeps rows apart when only the total has a border", () => {
+  const lines = ["+---+----+", "| a | ms |", "+---+----+", "| x | 1  |", "| y | 2  |", "+---+----+", "| t | 3  |", "+---+----+"];
+  expect(parseBlocks(lines.join("\n"))).toMatchObject([{ rows: [["x", "1"], ["y", "2"], ["t", "3"]] }]);
+});

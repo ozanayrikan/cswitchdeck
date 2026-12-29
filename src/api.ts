@@ -80,21 +80,32 @@ export const gitBranch = (folder: string) => invoke<string | null>("git_branch",
 /** The end of a command's or agent's output. */
 export const readTail = (path: string) => invoke<string>("read_tail", { path });
 
-/** Resolves to the key that the calls below expect. */
+/** `exit` is its code; null when nobody knows how it ended. */
+export type TerminalEnd = { exit: number | null };
+/**
+ * `run` is a single command of a chat; without it, the shell is there to type in.
+ * Resolves to the key that the calls below expect.
+ */
 export function openTerminal(
   folder: string,
   cols: number,
   rows: number,
-  onOutput: (output: ArrayBuffer | "exit") => void,
+  onOutput: (output: ArrayBuffer | TerminalEnd) => void,
+  run: { chat: string; command: string } | null = null,
 ) {
-  const output = new Channel<ArrayBuffer | "exit">();
+  const output = new Channel<ArrayBuffer | TerminalEnd>();
   output.onmessage = onOutput;
-  return invoke<string>("open_terminal", { folder, cols, rows, output });
+  return invoke<string>("open_terminal", { folder, cols, rows, run, output });
 }
 export const writeTerminal = (id: string, text: string) =>
   invoke<void>("write_terminal", { id, text });
 export const resizeTerminal = (id: string, cols: number, rows: number) =>
   invoke<void>("resize_terminal", { id, cols, rows });
+/** Resolves when it has ended. */
+export const stopTerminal = (id: string, force: boolean) =>
+  invoke<void>("stop_terminal", { id, force });
+/** Ends the commands of a chat and forgets the folder and variables they left. */
+export const closeRuns = (chat: string) => invoke<void>("close_runs", { chat });
 export const closeTerminal = (id: string) => invoke<void>("close_terminal", { id });
 
 export type Bounds = { x: number; y: number; width: number; height: number };
@@ -115,4 +126,8 @@ export const openLink = (url: string) => invoke<void>("open_link", { url, chrome
 export const chatWaits = (id: string, waits: boolean) => invoke<void>("chat_waits", { id, waits });
 export const pageLoaded = () => invoke<void>("page_loaded");
 export const openWindow = () => invoke<void>("open_window");
-export const notify = (title: string, body: string) => invoke<void>("notify", { title, body });
+/** `chat` comes back through `onNotificationClick`. */
+export const notify = (chat: string, title: string, body: string) =>
+  invoke<void>("notify", { chat, title, body });
+export const onNotificationClick = (handle: (chat: string) => void) =>
+  getCurrentWebview().listen<string>("notification", ({ payload }) => handle(payload));

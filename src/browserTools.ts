@@ -2,7 +2,6 @@
 
 import * as api from "./api";
 import { openPage, showPage, runInPage } from "./browser";
-import { readChart } from "./chartData";
 import type { Json } from "./conversation";
 
 // The app's first name: stored chats refer to its tools by it, as do the keys in localStorage.
@@ -53,37 +52,6 @@ const TOOLS = [
     "Run JavaScript in the open page, for what the other tools cannot do. Use `return` to get a value back.",
     { script: text("Body of a function; not async") },
     ["script"],
-  ),
-  tool(
-    "show_chart",
-    "Show an interactive chart in the conversation, for numbers that are clearer to see than to read. One unit for each chart. Values can be read by pointing at them, and there is a table view.",
-    {
-      title: text("What the chart shows"),
-      type: {
-        type: "string",
-        enum: ["bar", "line", "area"],
-        description: "bar compares, line shows change over time, area shows one amount over time",
-      },
-      unit: text("Unit of all values, such as ms or %"),
-      labels: { type: "array", items: { type: "string" }, description: "Along the bottom" },
-      series: {
-        type: "array",
-        description: "At most 8",
-        items: {
-          type: "object",
-          properties: {
-            name: text("Name of the series"),
-            values: {
-              type: "array",
-              items: { type: ["number", "null"] },
-              description: "One for each label; null where there is none",
-            },
-          },
-          required: ["name", "values"],
-        },
-      },
-    },
-    ["type", "labels", "series"],
   ),
   tool(
     "show_page",
@@ -196,9 +164,6 @@ async function call(id: string, name: string, input: Json) {
       return picture(id);
     case "browser_run":
       return say(JSON.stringify(await runInPage(id, String(input.script)), null, 2));
-    case "show_chart":
-      readChart(input);
-      return say("Shown in the conversation.");
     case "show_page":
       await showPage(id, String(input.html));
       await settle();
@@ -222,7 +187,7 @@ export async function answer(message: Json, id: string, onUse: () => void): Prom
     case "tools/list":
       return reply({ tools: TOOLS });
     case "tools/call":
-      if (params.name !== "show_chart") onUse();
+      onUse();
       try {
         const input = (params.arguments ?? {}) as Json;
         return reply({ content: await call(id, String(params.name), input) });

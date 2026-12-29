@@ -27,7 +27,7 @@ export function chatStatus(chat: ChatSnapshot): Status {
 export const isWorking = ({ chat }: Tab) => {
   const { busy, background, waitsElsewhere } = chat.getSnapshot();
   // A message that waits would be lost.
-  return busy || waitsElsewhere || background > 0;
+  return busy || waitsElsewhere || background > 0 || chat.runs.isBusy();
 };
 
 /** What the sidebar marks; `news` is an answer the user has not seen. */

@@ -14,6 +14,10 @@ import {
   totalUsage,
   underProjects,
   usagePercent,
+  usageProblem,
+  fromKnown,
+  toKnown,
+  withKnownUsage,
   type Looks,
   type Account,
   type Session,
@@ -85,6 +89,8 @@ it("reports the latest reset among exhausted windows", () => {
     active: true,
     disabled: false,
     usageStatus: "ok",
+    usageError: null,
+    usageFrom: null,
     fiveHour: { pct: 100, resetsAt: "2026-01-01T13:00:00Z" },
     sevenDay: { pct: 40, resetsAt: "2026-01-03T00:00:00Z" },
   };
@@ -113,6 +119,16 @@ it("moves a dragged project into the gap it was dropped in", () => {
   expect(moveTo(["a", "b", "c"], "c", "a", false)).toEqual(["c", "a", "b"]);
   expect(moveTo(["a", "b"], "x", "a", false)).toEqual(["a", "b"]);
   expect(moveTo(["a", "b"], "a", "a", true)).toEqual(["a", "b"]);
+});
+
+it("says why the use is old or missing, and nothing while it is current", () => {
+  const reading = (usageError: string | null, usageFrom: string | null) =>
+    usageProblem({ usageError, usageFrom } as Account);
+  expect(reading(null, null)).toBeNull();
+  expect(reading("timeout", null)).toBe("Kullanım okunamadı (timeout).");
+  const signedOut = { usageStatus: "relogin_required", usageError: null, usageFrom: "2026-01-01T12:00:00Z" };
+  expect(usageProblem(signedOut as Account)).toBeNull();
+  expect(reading("tls-cert", "2026-01-01T12:00:00Z")).toMatch(/\(tls-cert\)\. Son okunan: .*\d/);
 });
 
 it("averages the five-hour use of all accounts with a reading", () => {
@@ -164,6 +180,8 @@ const holder = (number: number, change: Partial<Account> = {}): Account => ({
   active: false,
   disabled: false,
   usageStatus: "ok",
+  usageError: null,
+  usageFrom: null,
   fiveHour: null,
   sevenDay: null,
   ...change,
@@ -191,4 +209,22 @@ it("goes on after a limit only once there is something to go on with", () => {
   expect(mayGoOn({ ...limit, until: null }, 1e12, null)).toBe(false);
   // Otherwise each refusal would lead to the next.
   expect(mayGoOn({ ...limit, until: 900 }, 1e12, null)).toBe(false);
+});
+
+it("keeps the last known use for when there is none", () => {
+  const at = Date.parse("2026-01-01T12:00:00Z");
+  const account = (number: number, pct: number | null, rest: Partial<Account> = {}) =>
+    ({ number, email: `${number}@example.com`, usageStatus: "ok", usageError: null, usageFrom: null,
+      fiveHour: pct === null ? null : { pct, resetsAt: null }, sevenDay: null, ...rest }) as Account;
+  const known = toKnown([account(2, 20), account(1, 10), account(3, null)], at);
+  expect(fromKnown(known).map(({ number }) => number)).toEqual([1, 2, 3]);
+  const read = (now: Account) => withKnownUsage([now], known)[0];
+  expect(read(account(1, null))).toMatchObject({ fiveHour: { pct: 10 }, usageFrom: "2026-01-01T12:00:00.000Z" });
+  expect(read(account(1, 50))).toMatchObject({ fiveHour: { pct: 50 }, usageFrom: null });
+  expect(read(account(1, 5, { usageFrom: "2026-01-01T11:00:00Z" }))).toMatchObject({ fiveHour: { pct: 10 } });
+  expect(read(account(1, 15, { usageFrom: "2026-01-01T13:00:00Z" }))).toMatchObject({ fiveHour: { pct: 15 } });
+  expect(read(account(1, null, { usageStatus: "relogin_required" }))?.fiveHour).toBeNull();
+  expect(read(account(3, null))?.usageFrom).toBeNull();
+  // Stored again without a new reading, it keeps its time.
+  expect(toKnown(withKnownUsage([account(1, null)], known), at + 9e6)["1 1@example.com"]?.usageFrom).toBe("2026-01-01T12:00:00.000Z");
 });

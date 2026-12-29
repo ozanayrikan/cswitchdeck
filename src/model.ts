@@ -11,6 +11,10 @@ export type Account = {
   active: boolean;
   disabled: boolean;
   usageStatus: string;
+  /** Why the use could not be read just now. */
+  usageError: string | null;
+  /** When the use was read, if it is an earlier reading. */
+  usageFrom: string | null;
   fiveHour: UsageWindow | null;
   sevenDay: UsageWindow | null;
 };
@@ -168,6 +172,50 @@ export function blocked(account: Account, now: number): { until: string | null }
   if (resets.length < full.length) return { until: null };
   return { until: resets.sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null };
 }
+
+/** Tells why the use of an account is old or missing; null while it is current. */
+export function usageProblem(account: Account): string | null {
+  const { usageError, usageFrom } = account;
+  // What is wrong then is said elsewhere.
+  if (needsLogin(account) || (!usageError && !usageFrom)) return null;
+  return [
+    usageError && t("Kullanım okunamadı ({0}).", usageError),
+    usageFrom && t("Son okunan: {0}", dayClock(Date.parse(usageFrom))),
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/** The accounts as last listed; the use in them always says when it was read. */
+export type KnownAccounts = Record<string, Account>;
+/** One address can stand for several accounts. */
+const accountKey = ({ number, email }: Account) => `${number} ${email}`;
+
+const hasUsage = ({ fiveHour, sevenDay }: Account) => fiveHour !== null || sevenDay !== null;
+
+/** Puts the last known use where the present list has none, or an older one. */
+export const withKnownUsage = (accounts: Account[], known: KnownAccounts): Account[] =>
+  accounts.map((account) => {
+    const last = known[accountKey(account)];
+    if (!last?.usageFrom || needsLogin(account)) return account;
+    const { usageFrom } = account;
+    if (hasUsage(account) && (!usageFrom || Date.parse(usageFrom) >= Date.parse(last.usageFrom))) {
+      return account;
+    }
+    const { fiveHour, sevenDay } = last;
+    return { ...account, fiveHour, sevenDay, usageFrom: last.usageFrom };
+  });
+
+export const toKnown = (accounts: Account[], now: number): KnownAccounts =>
+  Object.fromEntries(
+    accounts.map((account) => [
+      accountKey(account),
+      hasUsage(account) ? { ...account, usageFrom: account.usageFrom ?? new Date(now).toISOString() } : account,
+    ]),
+  );
+
+export const fromKnown = (known: KnownAccounts): Account[] =>
+  Object.values(known).toSorted((a, b) => a.number - b.number);
 
 /** Its sign-in has ended, or there never was one. */
 export const needsLogin = ({ usageStatus }: Account) =>

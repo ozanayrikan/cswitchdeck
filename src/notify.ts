@@ -41,8 +41,8 @@ const TEXT: Record<Notice, string> = {
 
 const WANTED = { waiting: "notifyWaiting", done: "notifyDone", failed: "notifyFailed" } as const;
 
-export async function notify(title: string, notice: Notice) {
+export async function notify(chat: string, title: string, notice: Notice) {
   if (!getSettings()[WANTED[notice]]) return;
   chime(notice === "waiting");
-  await api.notify(title, t(TEXT[notice]));
+  await api.notify(chat, title, t(TEXT[notice]));
 }

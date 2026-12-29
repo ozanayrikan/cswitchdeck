@@ -5,7 +5,8 @@ import { FileName, TextWithFiles } from "./FileName";
 import { clock, modelName, shortTime } from "./model";
 import { Lines, TurnFooter } from "./TurnFooter";
 import { LiveContext, LiveLine } from "./Live";
-import { CheckIcon, CrossIcon } from "./icons";
+import { PlaceContext } from "./RunOutput";
+import { Sign } from "./Sign";
 import { Chart } from "./Chart";
 import { CHART } from "./toolNames";
 import { AgentsContext, recipient } from "./agents";
@@ -230,19 +231,11 @@ function ToolRow({ item, current }: { item: Tool; current: boolean }) {
   const letter = name === "SendMessage" ? text(input.message) : null;
   const to = recipient(input, use(AgentsContext));
   const running = result === null && live;
-  const [state, sign] = running
-    ? [t("Sürüyor"), <span className="dot working" />]
-    : result === null
-      ? [t("Sonuç yok"), <span className="dot" />]
-      : failed
-        ? [t("Hata"), <CrossIcon />]
-        : [t("Tamamlandı"), <CheckIcon />];
+  const outcome = running ? "running" : result === null ? "unknown" : failed ? "failed" : "done";
   return (
     <details className={`tool${running ? " running" : ""}${letter ? " letter" : ""}`}>
       <summary>
-        <span className={failed ? "sign bad" : "sign"} role="img" aria-label={state} title={state}>
-          {sign}
-        </span>
+        <Sign outcome={outcome} />
         <strong>{letter && to ? t("{0} ajanına mesaj", to) : toolName(name)}</strong>
         <span className="ellipsis">
           {isFile(input) ? (
@@ -273,7 +266,7 @@ const ItemView = memo(function ItemView({ item, current }: { item: Item; current
     case "user":
       return <Said item={item} />;
     case "text":
-      return item.text ? <Markdown text={item.text} /> : null;
+      return item.text ? <Markdown text={item.text} growing={item.streaming} /> : null;
     case "thinking":
       return (
         <div className="thought">
@@ -312,7 +305,9 @@ function Row({ item, marked, seen, current = false }: { item: Item; marked: bool
   const images = named.filter((name) => !seen?.some((path) => isNameOf(name, path)));
   return (
     <div className={`item ${item.kind}`} data-marked={marked ? "" : undefined}>
-      <ItemView item={item} current={current} />
+      <PlaceContext value={item.key}>
+        <ItemView item={item} current={current} />
+      </PlaceContext>
       {images.length > 0 && <Gallery names={images} />}
       <Stamp item={item} />
     </div>

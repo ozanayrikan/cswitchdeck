@@ -15,15 +15,18 @@ import {
   resultProblem,
   settle,
   type Conversation,
+  type Item,
   type Json,
   type Permission,
 } from "./conversation";
 import { mayGoOn, type AccountMode, type LimitHit } from "./model";
 import { getSettings } from "./settings";
 import type { Notice } from "./notify";
+import type { Recall } from "./promptHistory";
 import * as catalog from "./catalog";
 import { closePage } from "./browser";
 import * as browserTools from "./browserTools";
+import { Runs } from "./runs";
 import { Shell } from "./terminal";
 import { ensureTrusted, isTrusted } from "./trust";
 
@@ -66,6 +69,17 @@ const OTHER_ACCOUNT = "--allow-account-switch";
 const ENDED = "Bu oturum artık çalışmıyor.";
 const hasEnded = (reason: unknown) => [ENDED, "Oturum kapanıyor."].includes(String(reason));
 
+/** `place` within `before`, in the messages read anew: their keys can differ from when they arrived. */
+function sameItem(place: string, before: Item[], now: Item[]) {
+  const old = before.find(({ key }) => place.startsWith(`${key}/`));
+  if (!old || now.some(({ key }) => key === old.key)) return place;
+  if (!("text" in old)) return null;
+  const same = now.findLast(
+    (item) => item.kind === old.kind && "text" in item && item.text === old.text,
+  );
+  return same ? same.key + place.slice(old.key.length) : null;
+}
+
 /** A message and the key of its bubble. */
 type Queued = { key: string; text: string };
 
@@ -84,6 +98,16 @@ export class Chat {
   /** Names this chat's page in the browser panel. */
   readonly browserId = crypto.randomUUID();
   private ownShell: Shell | null = null;
+  /** Commands started from messages; they show their output there. */
+  readonly runs = new Runs(
+    this.browserId,
+    () => this.cwd,
+    () => this.options.onPanel("terminal"),
+    (command) => {
+      this.options.onPanel("terminal");
+      this.shell.run(command);
+    },
+  );
   /** Key of the running process; the conversation id can change under it. */
   private process: string | null = null;
   /** Counts started processes, to ignore what an earlier one still reports. */
@@ -103,6 +127,8 @@ export class Chat {
   private delivering = false;
   /** What the user is still writing; outlives the view. */
   draft = "";
+  /** The earlier message that is shown in the composer, with the draft it took the place of. */
+  recall: Recall | null = null;
   readonly pictureDraft = new PictureDraft();
   private wantedMode = getSettings().permissionMode;
   /** When the limit that refused the running turn is over. */
@@ -206,13 +232,13 @@ export class Chat {
 
   showDetails = () => this.options.onPanel("session");
 
-  runInShell = (command: string) => {
-    this.options.onPanel("terminal");
-    this.shell.run(command);
-  };
-
-  /** The terminal of this chat, made when it is first needed. */
+  /** The terminal in the panel: a command that was opened there, or the chat's own. */
   get shell() {
+    return this.runs.get().opened?.shell ?? this.typingShell;
+  }
+
+  /** Made when it is first needed. */
+  private get typingShell() {
     this.ownShell ??= new Shell(() => this.cwd);
     return this.ownShell;
   }
@@ -331,6 +357,7 @@ export class Chat {
         turnAfter: past.turnAfter,
         limit: null,
       });
+      this.runs.rehome((place) => sameItem(place, items, past.items));
     } catch (reason) {
       this.fail(reason);
     } finally {
@@ -372,6 +399,7 @@ export class Chat {
       const kept = this.snapshot.items.filter(({ key }) => waiting.has(key));
       const next = applyEvent(this.snapshot, event);
       this.set({ ...next, items: [...next.items, ...kept] });
+      this.runs.rehome(() => null);
       return;
     }
     if (event.type === "stream_event" && (event.event as Json).type === "message_start") {
@@ -396,6 +424,8 @@ export class Chat {
     const waiting = this.snapshot.permissions.length;
     const before = this.snapshot;
     this.set(applyEvent(this.snapshot, event));
+    // An answer to our own question tells nothing about the model.
+    if (event.type !== "control_response") this.set({ heardAt: Date.now() });
     this.adopt(event);
     this.remember(before);
     if (this.snapshot.permissions.length > waiting) this.options.onNotice("waiting");
@@ -554,7 +584,7 @@ export class Chat {
     this.turn = false;
     this.interrupted = false;
     const tasks = endTasks(this.snapshot.tasks);
-    this.set({ ...settle(this.snapshot, problem), background: 0, tasks, cost: 0, apiTotal: 0 });
+    this.set({ ...settle(this.snapshot, problem), background: 0, tasks, cost: 0, apiTotal: 0, heardAt: null });
     this.set({ turnAfter: this.withoutWaiting().at(-1)?.key ?? null });
   }
 
@@ -862,7 +892,12 @@ export class Chat {
     this.closed = true;
     clearInterval(this.follower);
     if (this.snapshot.waitsElsewhere) this.reportWaiting(false);
-    await Promise.all([this.stopProcess(), this.ownShell?.close(), closePage(this.browserId)]);
+    await Promise.all([
+      this.stopProcess(),
+      this.ownShell?.close(),
+      this.runs.close(),
+      closePage(this.browserId),
+    ]);
   }
 }
 

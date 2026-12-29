@@ -496,6 +496,7 @@ it("offers the browser and answers calls to it", async () => {
   browserCall({ jsonrpc: "2.0", id: 1, method: "tools/list" });
   await flush();
   expect(JSON.stringify(lastReply())).toContain("browser_screenshot");
+  expect(JSON.stringify(lastReply())).not.toContain("show_chart");
   expect(panels).toEqual([]);
 
   browserCall({ id: 2, method: "tools/call", params: { name: "browser_read", arguments: {} } });
@@ -673,6 +674,46 @@ it("lets go of its idle process when the conversation goes on elsewhere", async 
   }
 });
 
+it("keeps the output of a command below its message when the conversation is read anew", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.mocked(api.stopSession).mockResolvedValue();
+    const { chat } = create();
+    const rehome = vi.spyOn(chat.runs, "rehome");
+    chat.send("a");
+    await vi.advanceTimersByTimeAsync(0);
+    begin();
+    emit({ type: "system", subtype: "init", session_id: "s1" });
+    const stream = (event: Json) => emit({ type: "stream_event", uuid: "e1", event });
+    stream({ type: "content_block_start", content_block: { type: "text" } });
+    stream({ type: "content_block_delta", delta: { text: "`! ls`" } });
+    const answer = { type: "assistant", uuid: "u2", message: { id: "m", content: [{ type: "text", text: "`! ls`" }] } };
+    emit(answer);
+    emit({ type: "result", subtype: "success" });
+    const live = chat.getSnapshot().items.find(({ kind }) => kind === "text")?.key;
+    vi.mocked(api.readConversation).mockResolvedValue({ events: [answer], end: 5 });
+    atWork = true;
+    await vi.advanceTimersByTimeAsync(12000);
+    const read = chat.getSnapshot().items.find(({ kind }) => kind === "text")?.key;
+    expect(read).not.toBe(live);
+    const placeNow = rehome.mock.lastCall?.[0];
+    expect(placeNow?.(`${live}/0`)).toBe(`${read}/0`);
+    expect(placeNow?.("elsewhere/0")).toBe("elsewhere/0");
+    await chat.close();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("ends the commands of a conversation that was cleared", async () => {
+  const { chat } = create();
+  const rehome = vi.spyOn(chat.runs, "rehome");
+  chat.send("/clear");
+  await flush();
+  emit({ type: "conversation_reset", new_conversation_id: "s2" });
+  expect(rehome.mock.lastCall?.[0]("any/0")).toBeNull();
+});
+
 it("sends nothing early while a message waits, whatever the user does", async () => {
   vi.useFakeTimers();
   try {
@@ -827,4 +868,18 @@ it("forgets the limit once the conversation goes on elsewhere", async () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("knows when its process last spoke, apart from answers to its own questions", async () => {
+  const { chat } = create();
+  chat.send("a");
+  await flush();
+  const heardAt = () => chat.getSnapshot().heardAt;
+  emit({ type: "control_response", response: { subtype: "success", response: {} } });
+  expect(heardAt()).toBeNull();
+  emit(messageStart);
+  expect(heardAt()).not.toBeNull();
+  // What goes on elsewhere from here is not heard by us.
+  emit({ type: "process_exit", code: 0, stderr: "" });
+  expect(heardAt()).toBeNull();
 });

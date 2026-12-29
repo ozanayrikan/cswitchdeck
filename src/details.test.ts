@@ -96,7 +96,7 @@ it("shows what a subagent does at the call that started it", () => {
 
 it("names what holds up an answer", () => {
   const system = (subtype: string, rest: Json) => ({ type: "system", subtype, ...rest });
-  expect(activity(run(system("status", { status: "requesting" })))).toBe("Düşünüyor");
+  expect(activity(run(system("status", { status: "requesting" })))).toBe("Modelin yanıtı bekleniyor");
   expect(activity(run(system("status", { status: "compacting" })))).toBe("Sohbet özetleniyor");
   expect(activity(run(system("api_retry", { attempt: 2, max_retries: 10 })))).toBe("Yeniden deneniyor (2/10)");
 });

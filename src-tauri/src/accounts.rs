@@ -33,6 +33,10 @@ pub struct Account {
     pub active: bool,
     pub disabled: bool,
     pub usage_status: String,
+    /// Why the use could not be read just now, as `cswap` names it.
+    pub usage_error: Option<String>,
+    /// When the use was read, if that is not now but the last time it worked.
+    pub usage_from: Option<String>,
     pub five_hour: Option<Window>,
     pub seven_day: Option<Window>,
 }
@@ -54,6 +58,9 @@ struct Row {
     disabled: bool,
     usage_status: String,
     usage: Option<Usage>,
+    usage_error: Option<String>,
+    last_good_usage: Option<Usage>,
+    last_good_fetched_at: Option<String>,
     plan: Option<Plan>,
 }
 
@@ -81,7 +88,12 @@ pub fn parse_list(json: &str) -> Result<Vec<Account>, String> {
     Ok(rows
         .into_iter()
         .map(|row| {
-            let (five_hour, seven_day) = match row.usage {
+            // Use only grows until its window starts anew, so an earlier reading still tells much.
+            let (usage, usage_from) = match row.usage {
+                Some(usage) => (Some(usage), None),
+                None => (row.last_good_usage, row.last_good_fetched_at),
+            };
+            let (five_hour, seven_day) = match usage {
                 Some(usage) => (usage.five_hour, usage.seven_day),
                 None => (None, None),
             };
@@ -94,6 +106,8 @@ pub fn parse_list(json: &str) -> Result<Vec<Account>, String> {
                 active: row.active,
                 disabled: row.disabled,
                 usage_status: row.usage_status,
+                usage_error: row.usage_error,
+                usage_from,
                 five_hour,
                 seven_day,
             }
@@ -305,6 +319,23 @@ mod tests {
         assert_eq!(accounts[0].alias, None);
         assert!(accounts[1].active && accounts[1].disabled);
         assert_eq!(accounts[1].five_hour, None);
+    }
+
+    #[test]
+    fn falls_back_to_the_last_reading_and_says_so() {
+        let accounts = parse_list(
+            r#"{"accounts":[{"number":1,"email":"a@example.com","active":true,
+               "usageStatus":"unavailable","usage":null,"usageError":"tls-cert",
+               "lastGoodUsage":{"fiveHour":{"pct":15.0,"resetsAt":null},"sevenDay":null},
+               "lastGoodFetchedAt":"2026-01-01T00:00:00Z"}]}"#,
+        )
+        .unwrap();
+        assert_eq!(accounts[0].five_hour.as_ref().unwrap().pct, Some(15.0));
+        assert_eq!(
+            accounts[0].usage_from.as_deref(),
+            Some("2026-01-01T00:00:00Z")
+        );
+        assert_eq!(accounts[0].usage_error.as_deref(), Some("tls-cert"));
     }
 
     #[cfg(unix)]

@@ -16,6 +16,9 @@ import { useSettings } from "./settings";
 import { BellIcon, PanelIcon, SidebarIcon } from "./icons";
 import { createLayout, fitCards, PRESETS, swap, type Layout } from "./layout";
 import {
+  fromKnown,
+  toKnown,
+  withKnownUsage,
   baseName,
   groupByProject,
   moveTo,
@@ -71,7 +74,9 @@ export function App() {
   );
   const [accountsLoaded, setAccountsLoaded] = useState(false);
   const [tools, setTools] = useState<api.Tool[]>([]);
-  const [accounts, setAccounts] = useState<Account[]>([]);
+  /** Kept for when `cswap` cannot tell, and for the start. */
+  const [known, setKnown] = useStoredMap<Account>("shiftdeck.accounts");
+  const [accounts, setAccounts] = useState(() => fromKnown(known));
   const [listed, setSessions] = useState<Session[]>([]);
   const [ownLooks, setLooks] = useStoredMap<ProjectLook>("shiftdeck.looks");
   /** Folder for chats that belong to no project. */
@@ -127,10 +132,20 @@ export function App() {
       api
         .listAccounts()
         .then((all) => {
-          setAccounts(all);
+          setKnown((known) => {
+            const next = withKnownUsage(all, known);
+            setAccounts(next);
+            return toKnown(next, Date.now());
+          });
           setAccountsLoaded(true);
         })
-        .catch(showError),
+        .catch((reason) => {
+          setKnown((known) => {
+            setAccounts(fromKnown(known));
+            return known;
+          });
+          showError(reason);
+        }),
       api
         .listSessions()
         .then((all) => {
@@ -140,7 +155,7 @@ export function App() {
         .catch(showError),
     ]);
     refreshing.current = false;
-  }, [showError]);
+  }, [showError, setKnown]);
 
   const [turnedOff, setTurnedOff] = useStoredList("shiftdeck.off");
   const autoSwitch = !turnedOff.includes("autoswitch");
@@ -302,11 +317,19 @@ export function App() {
     }
   }, [goOn, now, switchedAt, tabs]);
 
-  const activate = (key: string) => {
+  const activate = useCallback((key: string) => {
     setSettings(null);
     setActiveKey(key);
     setHome(false);
-  };
+  }, []);
+  useEffect(() => {
+    const listening = api.onNotificationClick((key) => {
+      // The chat may have been closed since.
+      if (tabsRef.current.some((tab) => tab.key === key)) activate(key);
+    });
+    listening.catch(showError);
+    return () => void listening.then((stop) => stop(), () => {});
+  }, [activate, showError]);
 
   type Opening = {
     cwd: string;
@@ -332,7 +355,7 @@ export function App() {
         if (document.hasFocus() && visible.current(key)) return;
         setUnread((keys) => (keys.includes(key) ? keys : [...keys, key]));
         if (quietRef.current) return;
-        notify(title, notice).catch(showError);
+        notify(key, title, notice).catch(showError);
       },
       isAtWork: (id) => atWorkRef.current.includes(id),
       onPanel: (wanted) => {

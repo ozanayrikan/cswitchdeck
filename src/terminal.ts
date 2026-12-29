@@ -3,6 +3,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import * as api from "./api";
+import { readScreen } from "./screenText";
 
 const THEME = {
   background: "#00000000",
@@ -28,10 +29,24 @@ const THEME = {
   brightWhite: "#ffffff",
 };
 
+/** For a shell that runs a single command. */
+export type Single = {
+  chat: string;
+  command: string;
+  /** The screen has changed. */
+  onChange: () => void;
+  /** Once, with null when it could not be started. */
+  onEnd: (code: number | null) => void;
+};
+
+/** Wide enough for tables; what does not fit where it is shown is wrapped there. */
+const SINGLE_COLS = 100;
+
 /** A shell and its screen. Lives outside React, so hiding it loses nothing. */
 export class Shell {
   private readonly element = document.createElement("div");
   private readonly screen = new Terminal({
+    cols: SINGLE_COLS,
     allowTransparency: true,
     cursorBlink: true,
     fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace',
@@ -48,13 +63,16 @@ export class Shell {
   /** Writes follow each other in the order they were typed. */
   private line: Promise<void> = Promise.resolve();
 
-  constructor(private readonly folder: () => string) {
+  constructor(
+    private readonly folder: () => string,
+    private readonly single: Single | null = null,
+  ) {
     this.element.className = "terminal-screen";
     this.screen.loadAddon(this.fit);
     this.screen.onData((text) => {
       // After the end, any key starts a new shell.
       if (this.id) this.write(text);
-      else void this.start();
+      else if (!single) this.start();
     });
     this.screen.onResize(({ cols, rows }) => {
       this.id?.then((id) => api.resizeTerminal(id, cols, rows)).catch(this.fail);
@@ -62,21 +80,34 @@ export class Shell {
   }
 
   private fail = (reason: unknown) => {
-    if (!this.closed) this.screen.write(`\r\n${explain(reason)}\r\n`);
+    if (!this.closed) this.show(`${this.single ? "" : "\r\n"}${explain(reason)}\r\n`);
   };
 
-  private start() {
+  private show(output: string | Uint8Array, then?: () => void) {
+    this.screen.write(output, () => {
+      this.single?.onChange();
+      then?.();
+    });
+  }
+
+  start() {
     if (this.id || this.closed) return;
     const { cols, rows } = this.screen;
-    const id = api.openTerminal(this.folder(), cols, rows, (output) => {
-      if (output !== "exit") return this.screen.write(new Uint8Array(output));
+    const { single } = this;
+    const onOutput = (output: ArrayBuffer | api.TerminalEnd) => {
+      if (!("exit" in output)) return this.show(new Uint8Array(output));
       this.id = null;
-      this.screen.write(t("\r\n[Kapandı. Yenisi için bir tuşa bas.]\r\n"));
-    });
+      // Once all that came before is on the screen.
+      if (single) this.show("", () => single.onEnd(output.exit));
+      else this.show(t("\r\n[Kapandı. Yenisi için bir tuşa bas.]\r\n"));
+    };
+    const run = single && { chat: single.chat, command: single.command };
+    const id = api.openTerminal(this.folder(), cols, rows, onOutput, run);
     this.id = id;
     id.catch((reason) => {
       this.id = null;
       this.fail(reason);
+      if (single) this.show("", () => single.onEnd(null));
     });
   }
 
@@ -98,7 +129,7 @@ export class Shell {
     });
     this.fit.fit();
     observer.observe(place);
-    this.start();
+    if (!this.single) this.start();
     if (this.wantsFocus) this.focus();
     return () => {
       observer.disconnect();
@@ -110,6 +141,17 @@ export class Shell {
     this.start();
     this.write(`${command.replaceAll("\n", "\r")}\r`);
     this.focus();
+  }
+
+  /** The screen as text: at most the last `most` lines. */
+  read(most: number) {
+    return readScreen(this.screen.buffer.active, most);
+  }
+
+  /** Resolves when it has ended. */
+  async stop(force: boolean) {
+    const id = await this.id;
+    if (id) await api.stopTerminal(id, force);
   }
 
   /** Typing goes here, once it is shown. */

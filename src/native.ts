@@ -21,6 +21,7 @@ export const FAILURES = [
   tr("Adres anlaşılamadı: {0}"),
   tr("Bağlantı açılamadı: {0}"),
   tr("Bildirim gösterilemedi: {0}"),
+  tr("Bildirimlere izin verilmemiş. Sistem Ayarları'ndan açabilirsin."),
   tr("Bu ad kullanılamaz."),
   tr("Bu dosya görsel değil."),
   tr("Bu görsel türü desteklenmiyor."),

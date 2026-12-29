@@ -8,6 +8,8 @@ mod git;
 mod kinds;
 mod launch;
 mod notification;
+#[cfg(target_os = "macos")]
+mod notification_center;
 mod pictures;
 mod process;
 mod search;
@@ -32,7 +34,7 @@ use tauri::{
 use autoswitch::AutoSwitch;
 use launch::{AccountMode, SessionStart};
 use process::{Event, Processes};
-use terminal::Terminals;
+use terminal::{Run, Terminals};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -345,13 +347,35 @@ fn set_texts(
     Ok(())
 }
 
+/// Brings the window with the chat to the front and has it open the chat.
+#[cfg(target_os = "macos")]
+fn open_notified(app: &AppHandle, id: &str) -> Result<(), String> {
+    let Some(notification::Target { window, chat }) = notification::Target::from_id(id) else {
+        return Ok(());
+    };
+    // It may have been closed since.
+    let Some(window) = app.get_window(&window) else {
+        return Ok(());
+    };
+    window
+        .unminimize()
+        .and_then(|()| window.show())
+        .and_then(|()| window.set_focus())
+        .and_then(|()| app.emit_to(window.label(), "notification", chat))
+        .map_err(|e| e.to_string())
+}
+
 /// Shows a system notification and marks the app in the Dock or taskbar.
 #[tauri::command]
-async fn notify(window: Window, title: String, body: String) -> Result<(), String> {
+async fn notify(window: Window, chat: String, title: String, body: String) -> Result<(), String> {
     window
         .request_user_attention(Some(UserAttentionType::Informational))
         .map_err(|e| e.to_string())?;
-    blocking(move || notification::show(&title, &body)).await
+    let target = notification::Target {
+        window: window.label().to_owned(),
+        chat,
+    };
+    blocking(move || notification::show(&target, &title, &body)).await
 }
 
 /// Called when a page loads. Tabs do not survive a reload, so sessions the
@@ -461,7 +485,7 @@ async fn read_tail(path: PathBuf) -> Result<String, String> {
     blocking(move || files::tail(&tasks_temp(), &path)).await
 }
 
-/// Output arrives as bytes, and the end of the shell as `"exit"`.
+/// Output arrives as bytes, and the end of the shell as `{"exit": code}`.
 #[tauri::command]
 async fn open_terminal(
     window: Window,
@@ -469,18 +493,29 @@ async fn open_terminal(
     folder: PathBuf,
     cols: u16,
     rows: u16,
+    run: Option<Run>,
     output: Channel<InvokeResponseBody>,
 ) -> Result<String, String> {
     let (terminals, id) = (terminals.inner().clone(), uuid::Uuid::new_v4().to_string());
     blocking(move || {
-        terminals.open(&id, window.label(), &folder, (cols, rows), move |bytes| {
-            let body = match bytes {
-                Some(bytes) => InvokeResponseBody::Raw(bytes.to_vec()),
-                None => InvokeResponseBody::Json("\"exit\"".into()),
+        let tell = move |event: terminal::Event<'_>| {
+            let body = match event {
+                terminal::Event::Output(bytes) => InvokeResponseBody::Raw(bytes.to_vec()),
+                terminal::Event::Exit(code) => {
+                    InvokeResponseBody::Json(serde_json::json!({ "exit": code }).to_string())
+                }
             };
             // Fails only when the window is gone, which ends the shell too.
             let _ = output.send(body);
-        })?;
+        };
+        terminals.open(
+            &id,
+            window.label(),
+            &folder,
+            (cols, rows),
+            run.as_ref(),
+            tell,
+        )?;
         Ok(id)
     })
     .await
@@ -504,6 +539,27 @@ fn resize_terminal(
     rows: u16,
 ) -> Result<(), String> {
     terminals.resize(id, cols, rows)
+}
+
+/// Stops a command as Ctrl+C does, and without asking if that has no effect or with `force`.
+#[tauri::command]
+async fn stop_terminal(
+    terminals: State<'_, Terminals>,
+    id: String,
+    force: bool,
+) -> Result<(), String> {
+    let terminals = terminals.inner().clone();
+    blocking(move || {
+        terminals.stop(&id, force);
+        Ok(())
+    })
+    .await
+}
+
+/// Ends the commands that a chat runs below its messages.
+#[tauri::command]
+fn close_runs(terminals: State<'_, Terminals>, chat: &str) {
+    terminals.close_runs(chat);
 }
 
 #[tauri::command]
@@ -662,6 +718,12 @@ pub fn run() {
                         quit_after_asking(app);
                     }
                 });
+                let handle = app.handle().clone();
+                notification_center::on_click(move |id| {
+                    if let Err(e) = open_notified(&handle, id) {
+                        eprintln!("cswitchdeck: {e}");
+                    }
+                });
             }
             let handle = app.handle().clone();
             app.manage(AutoSwitch::start(accounts::check_limits, move |report| {
@@ -714,6 +776,8 @@ pub fn run() {
             open_terminal,
             write_terminal,
             resize_terminal,
+            stop_terminal,
+            close_runs,
             close_terminal,
             browser_open,
             browser_place,

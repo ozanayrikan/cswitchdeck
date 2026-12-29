@@ -1,7 +1,8 @@
 import { t } from "./i18n";
 import { createContext, useEffect, useState } from "react";
-import { runningTools, type Conversation, type Item, type Phase } from "./conversation";
-import { isAgent, toolName } from "./Messages";
+import { runningTools, type Conversation, type Draft, type Item, type Phase } from "./conversation";
+import { Markdown } from "./Markdown";
+import { isAgent, toolName, toolSubject } from "./Messages";
 import { compactNumber, elapsed, shortTime } from "./model";
 
 /** Conversations at work outside this window, such as in a terminal. */
@@ -12,11 +13,33 @@ const phaseText = (phase: Phase) =>
     ? t("Yeniden deneniyor ({0}/{1})", phase.attempt, phase.max)
     : phase.kind === "compacting"
       ? t("Sohbet özetleniyor")
-      : t("Düşünüyor");
+      : t("Modelin yanıtı bekleniyor");
+
+/** Silence shorter than this is usual. */
+const QUIET_MS = 15_000;
+
+/** How long nothing has come, when that is worth telling; a tool that runs has its own line. */
+export function quietFor({ heardAt, turn, items }: Conversation, now: number): number | null {
+  if (heardAt === null || !turn || runningTools(items).length > 0) return null;
+  const quiet = now - Math.max(heardAt, turn.startedAt);
+  return quiet >= QUIET_MS ? quiet : null;
+}
+
+/** Only whole texts with valid escapes, so that each can be parsed. */
+const SUBJECT =
+  /"(file_path|description|pattern|query|url)"\s*:\s*("(?:[^"\\\p{Cc}]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*")/gu;
+
+/** What a call is about, from the part of its input that is written. */
+export function draftSubject({ json }: Extract<Draft, { kind: "tool" }>): string {
+  const fields = json.slice(0, 4000).matchAll(SUBJECT);
+  return toolSubject(Object.fromEntries(Array.from(fields, ([, name, text]) => [name, JSON.parse(text ?? '""')])));
+}
 
 /** Says in words what goes on. */
-export function activity({ items, phase }: Pick<Conversation, "items" | "phase">): string {
+export function activity({ items, phase, draft }: Pick<Conversation, "items" | "phase" | "draft">): string {
   if (phase && phase.kind !== "requesting") return phaseText(phase);
+  if (draft?.kind === "thinking") return t("Düşünüyor");
+  if (draft) return [t("Hazırlanıyor: {0}", toolName(draft.name)), draftSubject(draft)].filter(Boolean).join(", ");
   const long = longRunning(items);
   if (long.length > 1) return t("{0} iş sürüyor", long.length);
   if (long[0]) return isAgent(long[0]) ? t("Alt ajan çalışıyor") : t("Komut çalışıyor");
@@ -40,10 +63,16 @@ export function Working({ state }: { state: Conversation }) {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  const { turn, phase } = state;
+  const { turn, phase, draft } = state;
+  const quiet = quietFor(state, now);
   const tokens = turn ? turn.written + turn.writing : 0;
   return (
     <div className="at-work">
+      {draft?.kind === "thinking" && draft.text.trim() && (
+        <div className="thought">
+          <Markdown text={draft.text} />
+        </div>
+      )}
       <div className="working-line">
         <div className="thinking-dots" aria-hidden>
           <i />
@@ -57,8 +86,11 @@ export function Working({ state }: { state: Conversation }) {
           <small>
             <span className="more">
               {turn.firstMs !== null && t("ilk yanıt {0}", shortTime(turn.firstMs)) + ", "}
-              {turn.thinking > 0 && t("düşünme {0} token", compactNumber(turn.thinking)) + ", "}
+              {!draft && turn.thinking > 0 && t("düşünme {0} token", compactNumber(turn.thinking)) + ", "}
             </span>
+            {quiet !== null && <span className="bad">{t("{0} süredir yeni bir şey gelmedi", elapsed(0, quiet))}, </span>}
+            {draft?.kind === "thinking" && turn.thinking > 0 && t("düşünme {0} token", compactNumber(turn.thinking)) + ", "}
+            {draft?.kind === "tool" && draft.json && t("{0} karakter yazıldı", compactNumber(draft.json.length)) + ", "}
             {tokens > 0 && <span className="tokens">{t("↓ {0} token", compactNumber(tokens))}, </span>}
             {elapsed(turn.startedAt, now)}
           </small>

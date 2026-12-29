@@ -27,3 +27,22 @@ export function staysAtEnd(following: boolean, before: Place, now: Place): boole
   const nearer = now.top > before.top && now.rest < before.rest;
   return following || (nearer && now.rest < NEAR_END_PX);
 }
+
+/**
+ * The system may scroll before the page hears of it; whoever moves the view
+ * meanwhile undoes that. So the view is left alone this long after a wish to go up.
+ */
+export const HANDS_OFF_MS = 250;
+
+const UP_KEYS = ["ArrowUp", "PageUp", "Home"];
+export const wantsUp = (event: { deltaY: number } | { key: string; shiftKey: boolean }) =>
+  "deltaY" in event
+    ? event.deltaY < 0
+    : UP_KEYS.includes(event.key) || (event.key === " " && event.shiftKey);
+
+/** Kept in view above the output of a command, for the command itself. */
+const COMMAND_PX = 72;
+
+/** How far to scroll so that `output` ends above `end`, without its start leaving the view. */
+export const roomFor = (output: { top: number; bottom: number }, end: number) =>
+  Math.max(0, Math.min(output.bottom - end, output.top - COMMAND_PX));

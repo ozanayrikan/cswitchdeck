@@ -64,7 +64,7 @@ Claude Code itself runs unmodified underneath. On top of it you get:
 | [Several accounts](#several-accounts-shared-chats) | Switches before a limit is reached; projects and chats stay shared |
 | [Files and pictures](#files-and-pictures-at-a-glance) | Point at a name to look inside, click to open |
 | [A built-in browser](#a-browser-that-the-agent-can-use) | The agent opens pages, reads, types, clicks and takes screenshots |
-| [Run buttons](#run-commands-with-a-click) | A button on every command in an answer, and a real terminal beside the chat |
+| [Run buttons](#run-commands-with-a-click) | A button on every command in an answer, with its output right below it, and a real terminal beside the chat |
 | [Search](#search-every-chat) | Finds words in the messages of all projects |
 
 ### Chats side by side
@@ -103,10 +103,10 @@ the same page while it works. Claude Code's permission rules apply to these tool
 ### Run commands with a click
 
 <p align="center">
-  <img src="docs/run.gif" width="820" alt="The Run button beside a command starts it in the terminal of the chat">
+  <img src="docs/run.gif" width="820" alt="The Run button beside a command starts it, and its output appears right below">
 </p>
 
-Commands in an answer get a **Run** button. It starts them in the terminal panel of the same chat, in the right folder.
+Commands in an answer get a **Run** button. It starts the command in the folder of the chat and shows the output right below it, while it runs. The same button stops it or runs it again. `cd` and `source venv/bin/activate` carry over to the next command. When a program needs input or the whole screen, **Open in terminal** moves it to the terminal panel without starting it again. On Windows, commands open in the terminal panel for now.
 
 ### Search every chat
 
@@ -118,7 +118,7 @@ Commands in an answer get a **Run** button. It starts them in the terminal panel
 
 ### And also
 
-- **Charts and pages in the chat.** The agent can draw interactive charts and show pages it wrote. Tables sort with a click.
+- **Charts and pages in the chat.** A table of numbers is drawn as an interactive chart, without the agent calling a tool. Tables sort with a click, and the agent can show pages it wrote.
 - **Nothing hidden.** Thoughts, tool calls, subagents, running commands, changed files, context, tokens and estimated cost.
 - **Tells you when it matters.** A mark on the project and the chat, a system notification and a soft sound.
 - **Yours to arrange.** Names, icons and order of projects, text size, font, colour, and snow on the start screen.
@@ -179,7 +179,7 @@ Then open CSwitchDeck again and go to **Settings → Accounts**: **Add the accou
   `cswap auto` running in a terminal; if you do, the two do not get in each other's way.
 - **A chat tied to an account** runs with `cswap run N`. If that account is also the active one, `cswap` opens plain `claude`, so a later switch affects this chat too.
 - Chats are stored where Claude Code keeps them, in `~/.claude/projects`. Reopening a chat that began on another account asks you first; a chat in automatic mode follows the switch.
-- The agent reaches the browser panel and the charts through the JSON channel of its own process. No network port is opened, and its permission rules apply.
+- The agent reaches the browser panel through the JSON channel of its own process. No network port is opened, and its permission rules apply.
 - Files are never executed: a click opens scripts in the text editor and shows programs in their folder.
 - Chats without a project run in `~/CSwitchDeck`.
 

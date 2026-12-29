@@ -19,6 +19,35 @@ const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/;
 const TABLE_LINE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 const QUOTE = /^\s*>\s?(.*)/;
 
+const BOX_START = /^\s*[┌┏╔+├│┃║]/;
+const BOX_BORDER = /^\s*[┌┏╔├┣╠└┗╚+][─━═┬┳╦┼╋╬┴┻╩+=-]+[┐┓╗┤┫╣┘┛╝+]\s*$/;
+const BOX_ROW = /^\s*[│┃║|](.*)[│┃║|]\s*$/;
+
+/** A table drawn with lines, as in a terminal; null for other drawings. */
+export function parseBox(lines: string[]): { kind: "table"; head: string[]; rows: string[][] } | null {
+  // Rows that no border separates.
+  const groups: string[][][] = [[]];
+  for (const line of lines) {
+    const row = BOX_ROW.exec(line)?.[1];
+    if (BOX_BORDER.test(line)) groups.push([]);
+    else if (row !== undefined) groups.at(-1)?.push(row.split(/[│┃║|]/).map((cell) => cell.trim()));
+    else return null;
+  }
+  const [head, ...body] = groups.filter((group) => group.length > 0);
+  const width = head?.[0]?.length ?? 0;
+  if (!head || body.length === 0 || width < 2) return null;
+  if ([head, ...body].flat().some((row) => row.length !== width)) return null;
+  const joined = (group: string[][]) =>
+    Array.from({ length: width }, (_, i) => group.map((row) => row[i]).filter(Boolean).join(" "));
+  // With borders between the rows, one can go on over several lines, which then name nothing.
+  const wraps = body.length > 1;
+  const rows = body.flatMap((group) => {
+    const starts = group.flatMap((row, i) => (i === 0 || !wraps || row[0] ? i : []));
+    return starts.map((start, nth) => joined(group.slice(start, starts[nth + 1])));
+  });
+  return { kind: "table", head: joined(head), rows };
+}
+
 const cells = (line: string) =>
   line
     .trim()
@@ -45,7 +74,8 @@ export function parseBlocks(source: string): Block[] {
       // An unfinished fence is normal while the answer is still arriving.
       for (at++; at < lines.length && !line().trim().startsWith(mark); at++) body.push(line());
       at++;
-      blocks.push({ kind: "code", language, text: body.join("\n") });
+      const box = /^(text|txt|plaintext)?$/.test(language) ? parseBox(body) : null;
+      blocks.push(box ?? { kind: "code", language, text: body.join("\n") });
     } else if (heading) {
       blocks.push({ kind: "heading", level: heading[1]?.length ?? 1, text: heading[2] ?? "" });
       at++;
@@ -80,7 +110,8 @@ export function parseBlocks(source: string): Block[] {
     } else {
       const body = [line()];
       for (at++; line().trim() && !startsBlock(line()); at++) body.push(line());
-      blocks.push({ kind: "paragraph", text: body.join("\n") });
+      const box = BOX_START.test(body[0] ?? "") ? parseBox(body) : null;
+      blocks.push(box ?? { kind: "paragraph", text: body.join("\n") });
     }
   }
   return blocks;

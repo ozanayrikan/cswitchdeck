@@ -6,7 +6,7 @@ import { FAILURES, translateOutside } from "./native";
 vi.mock("./api", () => ({ setTexts: vi.fn() }));
 
 const catalogs = import.meta.glob<Texts>("./locales/*.json", { eager: true, import: "default" });
-const sources = import.meta.glob<string>(["./*.ts", "./*.tsx", "!./*.test.ts"], {
+const sources = import.meta.glob<string>(["./*.ts", "./*.tsx", "!./*.test.ts", "!./*.test.tsx"], {
   eager: true,
   query: "?raw",
   import: "default",

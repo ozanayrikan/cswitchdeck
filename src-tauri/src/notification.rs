@@ -1,8 +1,40 @@
-//! System notifications through the tool each desktop ships with.
+//! System notifications: on macOS those of the app itself, elsewhere through
+//! the tool the desktop ships with.
 
 use std::process::Command;
 
-pub fn show(title: &str, body: &str) -> Result<(), String> {
+/// Which chat a notification is about, in one text that the system hands back.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Target {
+    pub window: String,
+    pub chat: String,
+}
+
+#[cfg_attr(
+    not(target_os = "macos"),
+    allow(dead_code, reason = "clicks are only heard on macOS")
+)]
+impl Target {
+    fn id(&self) -> String {
+        format!("{} {}", self.window, self.chat)
+    }
+
+    /// Neither part has a space in it.
+    pub fn from_id(id: &str) -> Option<Self> {
+        let (window, chat) = id.split_once(' ')?;
+        Some(Self {
+            window: window.to_owned(),
+            chat: chat.to_owned(),
+        })
+    }
+}
+
+#[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
+pub fn show(target: &Target, title: &str, body: &str) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    if crate::notification_center::is_available() {
+        return crate::notification_center::show(&target.id(), title, body);
+    }
     let Some(mut command) = command(title, body) else {
         return Ok(());
     };
@@ -17,7 +49,8 @@ pub fn show(title: &str, body: &str) -> Result<(), String> {
 }
 
 /// The texts are arguments, never part of a script. Windows has no such tool;
-/// there the taskbar button flashes instead.
+/// there the taskbar button flashes instead. On macOS only a development
+/// build comes here; a click on its notifications opens the script editor.
 fn command(title: &str, body: &str) -> Option<Command> {
     if cfg!(target_os = "macos") {
         let mut command = Command::new("osascript");
@@ -41,6 +74,20 @@ fn command(title: &str, body: &str) -> Option<Command> {
 
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
+    use super::Target;
+
+    #[test]
+    fn a_target_survives_the_way_through_the_system() {
+        let target = Target {
+            window: "main".into(),
+            chat: "7d0c-1".into(),
+        };
+        assert_eq!(Target::from_id(&target.id()), Some(target));
+        assert_eq!(Target::from_id("other"), None);
+        // Tests run outside a bundle, where the center must not be asked for.
+        assert!(!crate::notification_center::is_available());
+    }
+
     #[test]
     fn texts_reach_the_script_as_plain_arguments() {
         let title = "-e \" & (do shell script \"false\")";

@@ -169,6 +169,8 @@ kbd { margin-left: auto; font: inherit; font-size: 12px; color: var(--muted); }
 .usage > span { display: flex; gap: 4px; align-items: baseline; white-space: nowrap; line-height: 14px; }
 .usage b { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .usage small { font-size: 11px; }
+.usage.old b { color: var(--muted); font-style: italic; }
+.usage-problem { color: var(--muted); font-size: 11px; }
 .ring-value { transition: stroke-dasharray var(--move); stroke: var(--accent); }
 .ring-value.high { stroke: var(--warn); }
 .account-list { padding: 6px 12px 12px; }
@@ -396,6 +398,8 @@ tr + tr td, tbody td { border-top: 1px solid var(--line); }
 .tool.letter .tool-body { padding-left: 37px; }
 .chart { margin: 8px 0 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--code); font-family: system-ui, sans-serif; font-size: 13px; }
 .chart figcaption { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.chart.as-table { padding: 0; border: 0; background: none; }
+.chart.as-table figcaption { margin-bottom: 4px; }
 .chart figcaption strong { font-weight: 500; }
 .chart figcaption button { flex: none; margin-left: auto; font-size: 12px; color: var(--muted); }
 .plot { position: relative; border-radius: 8px; }
@@ -607,6 +611,27 @@ mark { padding: 0 1px; color: #1c1503; background: #e8bf5a; border-radius: 3px; 
 .quick-look pre { margin: 0; padding: 10px 12px; min-height: 0; overflow: hidden; border-radius: 10px; background: var(--code); font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .quick-look img { min-height: 0; max-width: 100%; margin: auto; object-fit: contain; border-radius: 8px; }
 button.run { margin-left: 6px; padding: 1px 10px; font-size: 12px; background: color-mix(in srgb, var(--accent) 15%, transparent); color: #8fd6bb; }
+/* What a command writes stays in the background, as the steps of a turn do, but can be read. */
+.run-out { min-width: 0; animation: fade 0.15s; }
+.code .run-out { border-top: 1px solid var(--line); }
+.run-head { display: flex; align-items: center; gap: 9px; padding: 5px 6px 5px 14px; font-size: 12px; color: var(--muted); }
+.run-head > :not(.grow) { flex: none; }
+.sign.stopped .icon { color: var(--muted); }
+.run-head > code { flex: 0 1 auto; min-width: 0; }
+.run-head [role="status"]:is(:empty, :has(.unseen)) { margin-left: -9px; }
+/* For those who listen; others see the sign. */
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.run-head time { font-variant-numeric: tabular-nums; }
+.run-head button { padding: 2px 8px; background: none; font-size: 12px; color: var(--muted); }
+.run-head button:hover:enabled { color: var(--text); background: var(--raised); }
+.markdown .run-out pre { margin: 0; padding: 0 14px 10px; max-height: 220px; background: none; font: 12px/1.5 var(--mono); color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.markdown .run-out p { margin: 0; padding: 0 14px 8px; font-size: 12px; color: var(--muted); }
+.markdown :not(.code) > .run-out { border-left: 2px solid var(--line); white-space: normal; }
+@container (max-width: 520px) or (max-height: 420px) { .markdown .run-out pre { max-height: 110px; } }
+@container (max-height: 340px) { .markdown .run-out pre { max-height: 54px; } }
+.terminal-head { display: flex; align-items: center; gap: 8px; padding: 0 4px 6px 10px; font-size: 12px; color: var(--muted); }
+.terminal-head code { flex: 1; min-width: 0; }
+.terminal-head button { flex: none; }
 button.run:hover:enabled { background: color-mix(in srgb, var(--accent) 25%, transparent); }
 .terminal .xterm, .terminal .xterm-viewport, .terminal .xterm-scrollable-element { background-color: transparent !important; }
 

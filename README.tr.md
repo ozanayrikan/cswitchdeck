@@ -64,7 +64,7 @@ Altta Claude Code değiştirilmeden çalışır. Üstüne şunlar gelir:
 | [Birden fazla hesap](#birden-fazla-hesap-ortak-sohbetler) | Limit dolmadan geçer; projeler ve sohbetler ortak kalır |
 | [Dosya ve görseller](#dosya-ve-görsellere-hızlı-bakış) | Adın üzerinde dur, içini gör; tıkla, açılsın |
 | [Yerleşik tarayıcı](#ajanın-kullanabildiği-tarayıcı) | Ajan sayfa açar, okur, yazar, tıklar ve ekran görüntüsü alır |
-| [Çalıştır düğmeleri](#komutları-tek-tıkla-çalıştır) | Yanıttaki her komutta bir düğme, sohbetin yanında gerçek bir terminal |
+| [Çalıştır düğmeleri](#komutları-tek-tıkla-çalıştır) | Yanıttaki her komutta bir düğme, çıktısı hemen altında; sohbetin yanında gerçek bir terminal |
 | [Arama](#bütün-sohbetlerde-arama) | Bütün projelerdeki mesajların içinde arar |
 
 ### Yan yana sohbetler
@@ -103,10 +103,10 @@ araçları vardır; o çalışırken sen de aynı sayfayı görürsün. Claude C
 ### Komutları tek tıkla çalıştır
 
 <p align="center">
-  <img src="docs/run.gif" width="820" alt="Komutun yanındaki Çalıştır düğmesi onu sohbetin terminalinde başlatıyor">
+  <img src="docs/run.gif" width="820" alt="Komutun yanındaki Çalıştır düğmesi onu başlatıyor, çıktı hemen altında beliriyor">
 </p>
 
-Yanıttaki komutların üstünde bir **Çalıştır** düğmesi olur. Komutu aynı sohbetin terminal panelinde, doğru klasörde başlatır.
+Yanıttaki komutların üstünde bir **Çalıştır** düğmesi olur. Komutu sohbetin klasöründe başlatır ve çıktısını çalışırken hemen altında gösterir. Aynı düğme komutu durdurur ya da yeniden çalıştırır. `cd` ve `source venv/bin/activate` sonraki komutta da geçerli kalır. Program girdi ya da tam ekran isterse **Terminalde aç** onu yeniden başlatmadan terminal paneline taşır. Windows'ta komutlar şimdilik terminal panelinde açılır.
 
 ### Bütün sohbetlerde arama
 
@@ -118,7 +118,7 @@ Yanıttaki komutların üstünde bir **Çalıştır** düğmesi olur. Komutu ayn
 
 ### Ayrıca
 
-- **Sohbette grafik ve sayfa.** Ajan etkileşimli grafik çizebilir, kendi yazdığı sayfayı gösterebilir. Tablolar tıklayınca sıralanır.
+- **Sohbette grafik ve sayfa.** Sayı içeren tablolar, ajan araç çağırmadan etkileşimli grafiğe dönüşür. Tablolar tıklayınca sıralanır, ajan kendi yazdığı sayfayı da gösterebilir.
 - **Gizli bir şey yok.** Düşünceler, araç çağrıları, alt ajanlar, çalışan komutlar, değişen dosyalar, bağlam, token ve tahmini maliyet.
 - **Gerektiğinde haber verir.** Projede ve sohbette işaret, sistem bildirimi ve hafif bir ses.
 - **Kendine göre düzenle.** Projelerin adı, ikonu ve sırası, yazı boyutu, yazı tipi, renk ve başlangıç ekranındaki kar.
@@ -179,7 +179,7 @@ Sonra CSwitchDeck'i yeniden aç ve **Ayarlar → Hesaplar**'a git: **Claude Code
   `cswap auto` açık tutman gerekmez; açıksa da çakışmazlar.
 - **Tek hesaba bağlı sohbet** `cswap run N` ile çalışır. O hesap aynı zamanda etkin hesapsa `cswap` düz `claude` açar; sonraki bir geçiş bu sohbeti de etkiler.
 - Sohbetler Claude Code'un tuttuğu yerde, `~/.claude/projects` altındadır. Başka hesapta başlamış bir sohbet yeniden açılınca önce sana sorulur; otomatik moddaki sohbet geçişi izler.
-- Ajan tarayıcı paneline ve grafiklere kendi sürecinin JSON kanalından ulaşır. Ağ kapısı açılmaz ve izin kuralları geçerlidir.
+- Ajan tarayıcı paneline kendi sürecinin JSON kanalından ulaşır. Ağ kapısı açılmaz ve izin kuralları geçerlidir.
 - Dosyalar hiçbir zaman çalıştırılmaz: tıklayınca betikler metin düzenleyicide açılır, programlar klasöründe gösterilir.
 - Projesiz sohbetler `~/CSwitchDeck` klasöründe çalışır.
 

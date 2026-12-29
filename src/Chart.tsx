@@ -1,5 +1,5 @@
 import { explain, locale, t } from "./i18n";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { cellNumber, readChart, ticks, type ChartData } from "./chartData";
 import type { Json } from "./conversation";
 import { compactNumber } from "./model";
@@ -19,7 +19,7 @@ const tableNumber = (text: string, column: number) => {
 };
 const color = (index: number) => `var(--series-${index + 1})`;
 
-/** A chart that the agent made; the pointer reads values off it, a table has them all. */
+/** A chart of the tool that agents had before tables were drawn; stored chats still have them. */
 export function Chart({ input }: { input: Json }) {
   const data = useMemo(() => {
     try {
@@ -28,20 +28,12 @@ export function Chart({ input }: { input: Json }) {
       return explain(reason);
     }
   }, [input]);
-  const [asTable, setAsTable] = useState(false);
-  const [off, setOff] = useState<number[]>([]);
   if (typeof data === "string") return <p className="note error">{t("Grafik çizilemedi: {0}", data)}</p>;
-  const { title, unit, labels, series } = data;
+  const { labels, series } = data;
   return (
-    <figure className="chart">
-      <figcaption>
-        <strong>{title}</strong>
-        {unit && <small>{unit}</small>}
-        <button type="button" aria-pressed={asTable} onClick={() => setAsTable(!asTable)}>
-          {asTable ? t("Grafik") : t("Tablo")}
-        </button>
-      </figcaption>
-      {asTable ? (
+    <ChartFigure
+      data={data}
+      table={
         <SortableTable
           head={["", ...series.map(({ name }) => name)]}
           cell={(text, column) => (column && text ? amount(Number(text)) : text)}
@@ -51,9 +43,34 @@ export function Chart({ input }: { input: Json }) {
             ...series.map(({ values }) => String(values[i] ?? "")),
           ])}
         />
-      ) : (
-        <Plot data={data} off={off} />
-      )}
+      }
+    />
+  );
+}
+
+type FigureProps = {
+  data: ChartData;
+  table: ReactNode;
+  /** Shows the table until the user asks for the chart. */
+  tableFirst?: boolean;
+};
+
+/** The pointer reads values off the chart, the table has them all. */
+export function ChartFigure({ data, table, tableFirst = false }: FigureProps) {
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const asTable = chosen ?? tableFirst;
+  const [off, setOff] = useState<number[]>([]);
+  const { title, unit, series } = data;
+  return (
+    <figure className={asTable ? "chart as-table" : "chart"}>
+      <figcaption>
+        <strong>{title}</strong>
+        {unit && !asTable && <small>{unit}</small>}
+        <button type="button" onClick={() => setChosen(!asTable)}>
+          {asTable ? t("Grafik") : t("Tablo")}
+        </button>
+      </figcaption>
+      {asTable ? table : <Plot data={data} off={off} />}
       {!asTable && series.length > 1 && (
         <div className="chart-legend">
           {series.map(({ name }, i) => (

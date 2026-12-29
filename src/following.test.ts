@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { placeOf, staysAtEnd } from "./following";
+import { placeOf, roomFor, staysAtEnd, wantsUp } from "./following";
 
 const at = (scrollTop: number, scrollHeight = 1000) =>
   placeOf({ scrollTop, scrollHeight, clientHeight: 400 });
@@ -31,4 +31,17 @@ it("goes on when text arrives while the view bounces back from its end", () => {
 
 it("does not take a view that moves with what grows above it for the user's wish", () => {
   expect(staysAtEnd(false, at(550), at(650, 1100))).toBe(false);
+});
+
+it("makes room for an output only when it does not fit, and keeps its command in view", () => {
+  expect(roomFor({ top: 200, bottom: 400 }, 600)).toBe(0);
+  expect(roomFor({ top: 500, bottom: 640 }, 600)).toBe(40);
+  expect(roomFor({ top: 100, bottom: 900 }, 600)).toBe(28);
+  expect(roomFor({ top: 20, bottom: 900 }, 600)).toBe(0);
+});
+
+it("knows a wish to go up before the view has moved", () => {
+  expect([{ deltaY: -1 }, { deltaY: 0 }, { deltaY: 3 }].map(wantsUp)).toEqual([true, false, false]);
+  const key = (key: string, shiftKey = false) => wantsUp({ key, shiftKey });
+  expect([key("PageUp"), key(" ", true), key(" "), key("End")]).toEqual([true, true, false, false]);
 });

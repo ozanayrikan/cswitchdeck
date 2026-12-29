@@ -7,7 +7,7 @@ use serde::Deserialize;
 
 /// Claude Code without its terminal interface: JSON lines both ways, with
 /// permission questions sent to us.
-const STREAM_ARGS: [&str; 16] = [
+const STREAM_ARGS: [&str; 17] = [
     "--print",
     "--input-format",
     "stream-json",
@@ -17,13 +17,14 @@ const STREAM_ARGS: [&str; 16] = [
     "--include-partial-messages",
     // Tells when a message that waited in line is taken up.
     "--replay-user-messages",
+    // Without it only the length of a thought is told, not what it is about.
+    "--thinking-display",
+    "summarized",
     "--permission-prompt-tool",
     "stdio",
     // The browser panel's tools; calls to them come to us as messages.
     "--mcp-config",
     r#"{"mcpServers":{"shiftdeck":{"type":"sdk","name":"shiftdeck"}}}"#,
-    // Only draws what the agent hands over. In one piece, as the flag takes all that follows.
-    "--allowedTools=mcp__shiftdeck__show_chart",
     // The browser is the one in the panel.
     "--no-chrome",
     "--append-system-prompt",
@@ -33,8 +34,9 @@ const STREAM_ARGS: [&str; 16] = [
 const GUIDE: &str = "This conversation is shown in CSwitchDeck, a desktop app with a browser panel \
 beside it. Whenever a web page has to be opened, read, tested or operated, use the \
 mcp__shiftdeck__browser_* tools; do not use, suggest or mention browser extensions or other \
-browsers for it. Show numbers that are clearer as a picture with mcp__shiftdeck__show_chart, and \
-diagrams or interactive explanations with mcp__shiftdeck__show_page. When the user has to choose \
+browsers for it. Write numbers to compare as a Markdown table with the names in the first column \
+and units in the cells, without thousands separators; the app draws a chart from it. Show diagrams or interactive explanations \
+with mcp__shiftdeck__show_page. When the user has to choose \
 between a few answers, ask with AskUserQuestion, which shows them as buttons. Markdown tables, links and \
 paths of files and images are shown as such and can be clicked.";
 
