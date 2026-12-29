@@ -1,6 +1,6 @@
 [package]
 name = "cswitchdeck"
-version = "0.1.2"
+version = "0.1.3"
 description = "Run Claude Code sessions side by side across accounts"
 edition = "2024"
 
