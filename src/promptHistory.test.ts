@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Item } from "./conversation";
-import { ownDraft, promptsOf, recallStep, type Recall } from "./promptHistory";
+import { asksToGoBack, ownDraft, promptsOf, recallStep, withCleared, type Recall } from "./promptHistory";
 
 const end = (text: string) => ({ selectionStart: text.length, selectionEnd: text.length });
 const prompts = ["first", "two\nlines", "/compact"];
@@ -39,4 +39,16 @@ it("knows the draft behind an earlier prompt, unless that was changed", () => {
   expect(ownDraft(["old"], recall, "old")).toBe("mine");
   expect(ownDraft(["old"], recall, "old, changed")).toBe("old, changed");
   expect(ownDraft(["old"], null, "mine")).toBe("mine");
+});
+
+it("gives back a text that was cleared", () => {
+  const all = withCleared(prompts, "long text");
+  expect(recallStep(all, null, "", "ArrowUp", end(""))?.text).toBe("long text");
+  expect(withCleared(prompts, "/compact")).toEqual(prompts);
+  expect(withCleared(prompts, null)).toEqual(prompts);
+});
+
+it("knows a message that asks to go back", () => {
+  expect(["/rewind", "/undo "].map(asksToGoBack)).toEqual([true, true]);
+  expect(["/rewinds", "/undo the last edit", "see /rewind"].map(asksToGoBack)).toEqual([false, false, false]);
 });

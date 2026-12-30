@@ -10,6 +10,8 @@ export type StartRequest = {
   mode: AccountMode;
   resume: string | null;
   allowAccountSwitch: boolean;
+  /** The last message that stays of the conversation to continue. */
+  upTo: string | null;
   worktree: boolean;
   model: string | null;
 };
@@ -44,6 +46,9 @@ export const searchMessages = (query: string, projects: string[], sessions: stri
 /** What was written from the byte `from` on; with null only where the end is. */
 export const readConversation = (id: string, from: number | null) =>
   invoke<{ events: Json[]; end: number }>("read_conversation", { id, from });
+/** The user's messages that can be gone back to, with the last message before each. */
+export const rewindPoints = (id: string) =>
+  invoke<{ uuid: string; before: string | null; /** Its text, when `readConversation` cuts it. */ long: string | null }[]>("rewind_points", { id });
 export const isTrusted = (folder: string) => invoke<boolean>("is_trusted", { folder });
 
 /** Resolves to the key that the calls below expect. */

@@ -86,6 +86,8 @@ impl Processes {
             .args(&command.args)
             .current_dir(&command.cwd)
             .env("PATH", &command.path)
+            // Keeps files as they were before each message, to go back to.
+            .env("CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING", "true")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());

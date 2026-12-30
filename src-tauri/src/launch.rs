@@ -61,6 +61,8 @@ pub enum SessionStart {
         /// Continue a conversation another account started, which sends its
         /// history with the current one. Only on the user's explicit choice.
         allow_account_switch: bool,
+        /// Forgets what came after this message.
+        up_to: Option<String>,
     },
 }
 
@@ -90,8 +92,12 @@ pub fn build(mode: AccountMode, start: &SessionStart) -> LaunchSpec {
         SessionStart::Resume {
             id,
             allow_account_switch,
+            up_to,
         } => {
             claude_args.extend(["--resume".to_owned(), id.clone()]);
+            if let Some(uuid) = up_to {
+                claude_args.extend(["--resume-session-at".to_owned(), uuid.clone()]);
+            }
             if *allow_account_switch {
                 claude_args.push("--allow-account-switch".to_owned());
             }
@@ -147,7 +153,22 @@ mod tests {
         SessionStart::Resume {
             id: "abc".into(),
             allow_account_switch,
+            up_to: None,
         }
+    }
+
+    #[test]
+    fn going_back_names_the_last_message_that_stays() {
+        let start = SessionStart::Resume {
+            id: "abc".into(),
+            allow_account_switch: false,
+            up_to: Some("a1".into()),
+        };
+        let spec = build(AccountMode::Auto, &start);
+        assert_eq!(
+            spec.args[STREAM_ARGS.len()..],
+            ["--resume", "abc", "--resume-session-at", "a1"]
+        );
     }
 
     #[test]

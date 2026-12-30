@@ -46,6 +46,8 @@ struct StartRequest {
     /// Conversation to continue; a new one is started without it.
     resume: Option<String>,
     allow_account_switch: bool,
+    /// The last message that stays of the conversation to continue.
+    up_to: Option<String>,
     worktree: bool,
     model: Option<String>,
 }
@@ -146,6 +148,11 @@ async fn read_conversation(id: String, from: Option<u64>) -> Result<conversation
 }
 
 #[tauri::command]
+async fn rewind_points(id: String) -> Result<Vec<conversation::RewindPoint>, String> {
+    blocking(move || conversation::rewind_points(&sessions::projects_dir()?, &id)).await
+}
+
+#[tauri::command]
 async fn is_trusted(folder: PathBuf) -> Result<bool, String> {
     blocking(move || trust::is_trusted(&folder)).await
 }
@@ -176,6 +183,7 @@ fn start(
         Some(id) => SessionStart::Resume {
             id,
             allow_account_switch: request.allow_account_switch,
+            up_to: request.up_to,
         },
         None => SessionStart::New {
             id: uuid::Uuid::new_v4().to_string(),
@@ -814,6 +822,7 @@ pub fn run() {
             project_kinds,
             search_messages,
             read_conversation,
+            rewind_points,
             is_trusted,
             start_session,
             send_to_session,

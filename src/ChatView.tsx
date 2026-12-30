@@ -8,7 +8,7 @@ import { knownHelpers } from "./catalog";
 import { helpers, latestTurn } from "./conversation";
 import { LiveContext } from "./Live";
 import { FolderContext } from "./FileName";
-import { ownDraft, promptsOf, recallStep } from "./promptHistory";
+import { asksToGoBack, ownDraft, promptsOf, recallStep, withCleared } from "./promptHistory";
 import { fitText, HANDS_OFF_MS, placeOf, roomFor, staysAtEnd, wantsUp } from "./following";
 import { ArrowUpIcon, PaperclipIcon, StopIcon } from "./icons";
 import { Messages } from "./Messages";
@@ -19,11 +19,14 @@ import { PermissionCard } from "./PermissionCard";
 import { splitPictures, useFileDrop, usePictures, withFiles, withPictures } from "./pictures";
 import { PictureStrip } from "./PictureStrip";
 import { Plan } from "./Plan";
+import { Rewind } from "./Rewind";
 import { Ring } from "./Ring";
 import { GrownContext, RunsContext } from "./RunOutput";
 import { ElsewhereContext, Working } from "./Working";
 
 const PAGE = 150;
+/** Two presses of Escape within this go back in the conversation. */
+const TWICE_MS = 800;
 
 export const MODES = [
   { value: "auto", label: tr("Otomatik") },
@@ -305,6 +308,8 @@ function ChatComposer({ chat, focused, onSend }: Props & { onSend: (text: string
   const form = useRef<HTMLFormElement>(null);
   const [text, setText] = useState(chat.draft);
   const pictures = usePictures(chat.pictureDraft);
+  const [rewinding, setRewinding] = useState(false);
+  const escapedAt = useRef(0);
 
   useEffect(() => {
     if (focused) input.current?.focus({ preventScroll: true });
@@ -334,7 +339,8 @@ function ChatComposer({ chat, focused, onSend }: Props & { onSend: (text: string
   const efforts = (model ?? state.models[0])?.efforts ?? [];
   const offers = useMemo(() => {
     const own = helpers(state.facts);
-    return [...state.commands, ...(own.length > 0 ? own : knownHelpers())];
+    const back = { name: "rewind", aliases: ["undo"], description: t("Sohbette geri dön"), hint: "" };
+    return [back, ...state.commands.filter(({ name }) => name !== back.name), ...(own.length > 0 ? own : knownHelpers())];
   }, [state.commands, state.facts]);
   const commands = useCommands(text, offers, change);
   const ready = !pictures.reading && (text.trim() !== "" || pictures.paths.length > 0);
@@ -342,13 +348,25 @@ function ChatComposer({ chat, focused, onSend }: Props & { onSend: (text: string
     const message = text.trim();
     if (!ready) return;
     change("");
+    if (asksToGoBack(message) && pictures.paths.length === 0) {
+      setRewinding(true);
+      return;
+    }
+    chat.cleared = null;
     onSend(withPictures(message, pictures.take()));
+  };
+  const asked = () => withCleared(promptsOf(chat.getSnapshot().items), chat.cleared);
+  /** Empties the composer; the arrow up brings the text back. */
+  const clear = () => {
+    chat.cleared = ownDraft(asked(), chat.recall, text) || text;
+    chat.recall = null;
+    change("");
   };
   /** Whether the key was for going through earlier messages. */
   const goBack = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return false;
     const field = event.currentTarget;
-    const step = recallStep(promptsOf(state.items), chat.recall, text, event.key, field);
+    const step = recallStep(asked(), chat.recall, text, event.key, field);
     if (!step) return false;
     event.preventDefault();
     chat.recall = step.recall;
@@ -360,9 +378,11 @@ function ChatComposer({ chat, focused, onSend }: Props & { onSend: (text: string
   /** Puts a message that waits back into the composer, before what is written there. */
   const editQueued = async (key: string) => {
     // Without the message the prompts are others, so the draft is looked up in those of before.
-    const prompts = promptsOf(chat.getSnapshot().items);
+    const prompts = asked();
     const message = await chat.takeBack(key);
-    if (message === null) return;
+    if (message !== null) putBack(message, prompts);
+  };
+  const putBack = (message: string, prompts: string[]) => {
     const { text: taken, paths } = splitPictures(message);
     chat.pictureDraft.put(paths);
     const draft = ownDraft(prompts, chat.recall, chat.draft);
@@ -426,6 +446,13 @@ function ChatComposer({ chat, focused, onSend }: Props & { onSend: (text: string
       )}
       {commands.list}
       {commands.badge}
+      {rewinding && (
+        <Rewind
+          chat={chat}
+          onClose={() => setRewinding(false)}
+          onRewound={(message) => putBack(message, asked())}
+        />
+      )}
       <PictureStrip from={pictures} />
       <textarea
         ref={input}
@@ -447,6 +474,14 @@ function ChatComposer({ chat, focused, onSend }: Props & { onSend: (text: string
             send();
           } else if (event.key === "Escape" && state.busy) {
             chat.interrupt();
+          } else if (event.key === "Escape" && !event.repeat && (text !== "" || pictures.paths.length === 0)) {
+            const twice = event.timeStamp - escapedAt.current < TWICE_MS;
+            escapedAt.current = twice ? 0 : event.timeStamp;
+            if (twice) {
+              event.preventDefault();
+              if (text === "") setRewinding(true);
+              else clear();
+            }
           }
         }}
       />

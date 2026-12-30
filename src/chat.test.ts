@@ -51,6 +51,7 @@ beforeEach(() => {
 function create(id: string | null = null) {
   const notices: Notice[] = [];
   const panels: string[] = [];
+  const ids: [string | null, string][] = [];
   const chat = new Chat({
     cwd: "/w",
     mode: { kind: "auto" },
@@ -59,12 +60,12 @@ function create(id: string | null = null) {
     model: null,
     effort: null,
     onTurnEnd: () => {},
-    onNewId: () => {},
+    onNewId: (...change) => ids.push(change),
     onNotice: (notice) => notices.push(notice),
     onPanel: (tab) => panels.push(tab),
     isAtWork: () => atWork,
   });
-  return { chat, notices, panels };
+  return { chat, notices, panels, ids };
 }
 
 it("starts one process for messages sent together", async () => {
@@ -981,4 +982,151 @@ it("knows when its process last spoke, apart from answers to its own questions",
   // What goes on elsewhere from here is not heard by us.
   emit({ type: "process_exit", code: 0, stderr: "" });
   expect(heardAt()).toBeNull();
+});
+
+/** Two answered messages; resolves to their uuids. */
+async function talked() {
+  const made = create();
+  for (const text of ["a", "b"]) {
+    made.chat.send(text);
+    await flush();
+    emit({ type: "system", subtype: "init", session_id: "s1" });
+    begin();
+    emit({ type: "result", subtype: "success" });
+  }
+  const [first, second] = made.chat.getSnapshot().items.flatMap((item) => (item.kind === "user" ? item.uuid ?? [] : []));
+  if (!first || !second) throw new Error("no uuid");
+  vi.mocked(api.stopSession).mockResolvedValue();
+  vi.mocked(api.rewindPoints).mockResolvedValue([
+    { uuid: first, before: null, long: null },
+    { uuid: second, before: "a1", long: null },
+  ]);
+  return { ...made, first, second };
+}
+const saidIn = (chat: Chat) => chat.getSnapshot().items.flatMap((item) => (item.kind === "user" ? item.text : []));
+const lastStart = () => vi.mocked(api.startSession).mock.lastCall?.[0];
+
+it("goes back to before a message and on from there", async () => {
+  const { chat, second } = await talked();
+  const [latest, ...others] = await chat.earlier();
+  expect(latest).toMatchObject({ uuid: second, text: "b", before: "a1" });
+  expect(others).toHaveLength(1);
+  if (!latest) return;
+  await chat.rewind(latest, { files: false, conversation: true });
+  expect(api.stopSession).toHaveBeenCalledWith("p1");
+  expect(saidIn(chat)).toEqual(["a"]);
+
+  // Until a message is taken, a process that starts anew has to go back as well.
+  await chat.prepare();
+  expect(lastStart()).toMatchObject({ resume: "s1", upTo: "a1" });
+  emit({ type: "process_exit", code: 0, stderr: "" });
+  chat.send("c");
+  await flush();
+  expect(lastStart()).toMatchObject({ resume: "s1", upTo: "a1" });
+  begin();
+  emit({ type: "result", subtype: "success" });
+  emit({ type: "process_exit", code: 0, stderr: "" });
+  chat.send("d");
+  await flush();
+  expect(lastStart()).toMatchObject({ resume: "s1", upTo: null });
+  expect(saidIn(chat)).toEqual(["a", "c", "d"]);
+});
+
+it("begins a new conversation when going back to the first message", async () => {
+  const { chat, ids } = await talked();
+  const first = (await chat.earlier()).at(-1);
+  if (!first) throw new Error("nothing to go back to");
+  await chat.rewind(first, { files: false, conversation: true });
+  expect(saidIn(chat)).toEqual([]);
+  chat.send("c");
+  await flush();
+  expect(lastStart()).toMatchObject({ resume: null, upTo: null });
+  emit({ type: "system", subtype: "init", session_id: "s2" });
+  expect(ids.at(-1)).toEqual(["s1", "s2"]);
+});
+
+it("puts files back without touching the conversation", async () => {
+  const { chat, second } = await talked();
+  const [latest] = await chat.earlier();
+  if (!latest) throw new Error("nothing to go back to");
+  const asked: Json[] = [];
+  let answer: Json = { canRewind: true, filesChanged: ["/w/a.txt"] };
+  vi.mocked(api.sendToSession).mockImplementation((_, message) => {
+    const request = message.request as Json | undefined;
+    if (request?.subtype === "rewind_files") {
+      asked.push(request);
+      const response = { subtype: "success", request_id: message.request_id, response: answer };
+      setTimeout(() => emit({ type: "control_response", response }));
+    }
+    return Promise.resolve();
+  });
+  expect(await chat.changedSince(latest)).toEqual(["/w/a.txt"]);
+  await chat.rewind(latest, { files: true, conversation: false });
+  expect(asked).toEqual([true, false].map((dry_run) => ({ subtype: "rewind_files", user_message_id: second, dry_run })));
+  expect(saidIn(chat)).toEqual(["a", "b"]);
+
+  // Files that cannot be put back leave the conversation as it is, too.
+  answer = { canRewind: false, error: "No file checkpoint found for this message." };
+  await expect(chat.rewind(latest, { files: true, conversation: true })).rejects.toThrow("dosya kaydı");
+  expect(saidIn(chat)).toEqual(["a", "b"]);
+  expect(api.stopSession).not.toHaveBeenCalled();
+});
+
+it("does not go back while an answer is being written", async () => {
+  const { chat } = await talked();
+  const [latest] = await chat.earlier();
+  if (!latest) throw new Error("nothing to go back to");
+  chat.send("c");
+  await flush();
+  await expect(chat.earlier()).rejects.toThrow("çalışıyor");
+  await expect(chat.rewind(latest, { files: false, conversation: true })).rejects.toThrow("çalışıyor");
+  expect(saidIn(chat)).toEqual(["a", "b", "c"]);
+});
+
+it("ends a process that was starting when the user went back", async () => {
+  const { chat } = await talked();
+  emit({ type: "process_exit", code: 0, stderr: "" });
+  const [latest] = await chat.earlier();
+  if (!latest) throw new Error("nothing to go back to");
+  let arrive: (process: string) => void = () => {};
+  vi.mocked(api.startSession).mockImplementationOnce(() => new Promise((resolve) => (arrive = resolve)));
+  void chat.prepare();
+  await flush();
+  const rewound = chat.rewind(latest, { files: false, conversation: true });
+  arrive("late");
+  await rewound;
+  expect(api.stopSession).toHaveBeenCalledWith("late");
+  chat.send("c");
+  await flush();
+  expect(lastStart()).toMatchObject({ resume: "s1", upTo: "a1" });
+});
+
+it("stays with what a command left behind that never came back", async () => {
+  const { chat } = await talked();
+  const [latest] = await chat.earlier();
+  if (!latest) throw new Error("nothing to go back to");
+  await chat.rewind(latest, { files: false, conversation: true });
+  chat.send("/compact");
+  await flush();
+  emit({ type: "result", subtype: "success" });
+  emit({ type: "process_exit", code: 0, stderr: "" });
+  chat.send("c");
+  await flush();
+  expect(lastStart()).toMatchObject({ resume: "s1", upTo: null });
+});
+
+it("takes over what was added elsewhere after the user went back", async () => {
+  const { chat } = await talked();
+  const [latest] = await chat.earlier();
+  if (!latest) throw new Error("nothing to go back to");
+  emit({ type: "process_exit", code: 0, stderr: "" });
+  vi.mocked(api.readConversation).mockResolvedValue({ events: [], end: 5 });
+  await vi.waitFor(() => expect(api.readConversation).toHaveBeenCalledWith("s1", null), 3000);
+  await chat.rewind(latest, { files: false, conversation: true });
+  const added = { type: "user", uuid: "e1", message: { content: "elsewhere" } };
+  vi.mocked(api.readConversation).mockResolvedValue({ events: [added], end: 9 });
+  chat.send("c");
+  await flush();
+  expect(lastStart()).toMatchObject({ resume: "s1", upTo: null });
+  expect(saidIn(chat)).toEqual(["elsewhere", "c"]);
 });

@@ -83,6 +83,15 @@ function sameItem(place: string, before: Item[], now: Item[]) {
 /** A message and the key of its bubble. */
 export type Queued = { key: string; text: string };
 
+/** A message of the user that the conversation can go back to. */
+export type Earlier = {
+  uuid: string;
+  text: string;
+  at?: number | null;
+  /** The last message before it; null when the conversation begins with it. */
+  before: string | null;
+};
+
 const FOLLOW_MS = 2000;
 /** Older than any list of the conversations at work. */
 const STALE_MS = 8000;
@@ -120,17 +129,21 @@ export class Chat {
   private outbox: Queued[] = [];
   /** Handed over, but the process has not begun on them. */
   private sent: (Queued & { uuid: string })[] = [];
-  /** Questions whether a message could still be taken back, by request. */
-  private withdrawals = new Map<string, (cancelled: boolean) => void>();
+  /** Questions to the process that something here waits for, by request. */
+  private questions = new Map<string, (answer: Json | null) => void>();
   /** The process has something to answer. */
   private turn = false;
   /** The old process is being replaced; nothing may start before it is gone. */
   private switching = false;
+  /** A process that is on its way. */
+  private starting: Promise<void> | null = null;
   private delivering = false;
   /** What the user is still writing; outlives the view. */
   draft = "";
   /** The earlier message that is shown in the composer, with the draft it took the place of. */
   recall: Recall | null = null;
+  /** What was cleared from the composer last. */
+  cleared: string | null = null;
   readonly pictureDraft = new PictureDraft();
   private wantedMode = getSettings().permissionMode;
   /** When the limit that refused the running turn is over. */
@@ -151,6 +164,10 @@ export class Chat {
   /** The latest question about settings, unless they were changed since. */
   private settingsAsked: string | null = null;
   private switchAllowed = false;
+  /** The user went back to this message. What is stored shows it only after the next one. */
+  private upTo: string | null = null;
+  /** The conversation that the user went back to the very start of. */
+  private left: string | null = null;
   private closed = false;
   /** How far the stored conversation is shown; null when our own process wrote to it. */
   private readTo: number | null = null;
@@ -304,6 +321,7 @@ export class Chat {
 
   /** Shows what is added elsewhere, such as in a terminal, while no process of ours runs. */
   private async follow() {
+    if (this.switching) return;
     // A message that waits needs what the turn elsewhere added, which our process does not know.
     const waits = this.snapshot.waitsElsewhere && !this.snapshot.busy && !this.turn;
     if (this.process && (waits || this.isElsewhere())) return this.giveWay();
@@ -321,6 +339,8 @@ export class Chat {
       const { events, end } = await api.readConversation(id, this.readTo);
       if (!idle() || id !== this.id) return;
       this.readTo = end;
+      // They went on from the end, not from where the user went back to here.
+      if (events.length > 0 && this.upTo !== null) return await this.giveWay();
       if (events.length > 0) this.wroteLast = false;
       this.applyStored(events);
       if (this.snapshot.waitsElsewhere && !this.isElsewhere() && this.isAnswered()) this.sendNow();
@@ -338,11 +358,26 @@ export class Chat {
     return runningTools(items).length === 0 && items.at(-1)?.kind !== "user";
   }
 
+  /** The whole conversation as it is stored, in place of what is shown. */
+  private showStored(events: Json[]) {
+    const items = this.withoutWaiting();
+    const waiting = this.snapshot.items.filter((item) => !items.includes(item));
+    const past = events.reduce(applyEvent, emptyConversation);
+    this.set({
+      items: [...past.items, ...waiting],
+      turn: past.turn,
+      turnAfter: past.turnAfter,
+      limit: null,
+    });
+    this.runs.rehome((place) => sameItem(place, items, past.items));
+  }
+
   /** Someone goes on with the conversation elsewhere; our idle process does not know of it. */
   private async giveWay() {
     const { id } = this;
     this.leaving = true;
     this.wroteLast = false;
+    this.upTo = null;
     try {
       await this.stopProcess();
       if (id === null || this.closed) return;
@@ -350,16 +385,7 @@ export class Chat {
       if (this.process || this.delivering || id !== this.id) return;
       this.readTo = end;
       this.prepared = false;
-      const items = this.withoutWaiting();
-      const waiting = this.snapshot.items.filter((item) => !items.includes(item));
-      const past = events.reduce(applyEvent, emptyConversation);
-      this.set({
-        items: [...past.items, ...waiting],
-        turn: past.turn,
-        turnAfter: past.turnAfter,
-        limit: null,
-      });
-      this.runs.rehome((place) => sameItem(place, items, past.items));
+      this.showStored(events);
     } catch (reason) {
       this.fail(reason);
     } finally {
@@ -375,8 +401,16 @@ export class Chat {
     if (id === null || readTo === null) return;
     const { events, end } = await api.readConversation(id, readTo);
     if (id !== this.id || this.readTo !== readTo) return;
-    this.readTo = end;
-    this.applyStored(events);
+    if (events.length > 0 && this.upTo !== null) {
+      // As in `follow`: what they added counts, so nothing is gone back from.
+      const whole = await api.readConversation(id, 0);
+      this.upTo = null;
+      this.readTo = whole.end;
+      this.showStored(whole.events);
+    } else {
+      this.readTo = end;
+      this.applyStored(events);
+    }
     if (events.length > 0 && this.snapshot.busy) {
       this.set({
         turn: newTurn(Date.now()),
@@ -417,13 +451,14 @@ export class Chat {
       this.begun = true;
       this.turn = true;
       this.turnFrom = Date.now();
+      this.upTo = null;
       this.sent = this.sent.filter(({ uuid }) => uuid !== event.uuid);
       this.set({});
       return;
     }
     if (event.type === "result") return this.onResult(event);
     if (event.type === "control_request") this.refuseUnknown(event);
-    if (event.type === "control_response") this.answerWithdrawal(event.response as Json);
+    if (event.type === "control_response") this.hearAnswer(event.response as Json);
     const waiting = this.snapshot.permissions.length;
     const before = this.snapshot;
     this.set(applyEvent(this.snapshot, event));
@@ -436,8 +471,10 @@ export class Chat {
 
   private moveTo(id: string) {
     if (id === this.id) return;
-    const previous = this.id;
+    const previous = this.id ?? this.left;
     this.id = id;
+    this.left = null;
+    this.upTo = null;
     if (this.process) api.conversationChanged(this.process, id).catch(this.fail);
     this.options.onNewId(previous, id);
   }
@@ -551,6 +588,8 @@ export class Chat {
     const problem = resultProblem(event);
     if (problem?.includes(OTHER_ACCOUNT)) return this.askAccountSwitch();
     this.accepted = true;
+    // Also after a command that is never echoed.
+    if (!problem) this.upTo = null;
     // A turn without our message was a command that is never echoed, or one that
     // Claude Code began itself; messages still in line stay there.
     if (!this.begun && !this.ownAccord && this.sent[0]?.text.startsWith("/")) this.sent.shift();
@@ -583,8 +622,8 @@ export class Chat {
   /** Leaves nothing behind that only the ended process could finish. */
   private processGone(problem?: string) {
     this.process = null;
-    for (const tell of this.withdrawals.values()) tell(false);
-    this.withdrawals.clear();
+    for (const tell of this.questions.values()) tell(null);
+    this.questions.clear();
     this.readTo = null;
     this.turn = false;
     this.begun = false;
@@ -616,7 +655,20 @@ export class Chat {
     this.options.onTurnEnd();
   }
 
-  private async start() {
+  private start() {
+    const starting = this.launch().finally(() => {
+      this.starting = null;
+    });
+    this.starting = starting;
+    return starting;
+  }
+
+  /** A failure is told by who started it. */
+  private async started() {
+    await this.starting?.catch(() => {});
+  }
+
+  private async launch() {
     await ensureTrusted(this.cwd);
     await this.catchUp();
     this.run += 1;
@@ -633,7 +685,9 @@ export class Chat {
         mode: this.options.mode,
         resume: this.id,
         allowAccountSwitch,
-        worktree: this.options.worktree && this.id === null,
+        upTo: this.upTo,
+        // After going back to the start it is in its worktree already.
+        worktree: this.options.worktree && this.id === null && this.left === null,
         model: this.wantedModel,
       },
       (event) => {
@@ -760,6 +814,7 @@ export class Chat {
     const uuid = crypto.randomUUID();
     this.sent.push({ uuid, key, text });
     this.turn = true;
+    this.set({ items: this.snapshot.items.map((item) => (item.key === key ? { ...item, uuid } : item)) });
     try {
       await api.sendToSession(process, {
         type: "user",
@@ -794,24 +849,136 @@ export class Chat {
     else void this.deliver();
   }
 
-  private answerWithdrawal({ request_id, response }: Json) {
-    const tell = this.withdrawals.get(String(request_id));
-    this.withdrawals.delete(String(request_id));
-    tell?.((response as Json | undefined)?.cancelled === true);
+  private hearAnswer(answer: Json) {
+    const id = String(answer.request_id);
+    const tell = this.questions.get(id);
+    this.questions.delete(id);
+    tell?.(answer);
+  }
+
+  /** Resolves to the answer, or null when the process ended without one. */
+  private async ask(process: string, request: Json) {
+    const asked = this.control(process, request);
+    const id = `${String(request.subtype)}-${this.requests}`;
+    const answer = new Promise<Json | null>((resolve) => this.questions.set(id, resolve));
+    try {
+      await asked;
+    } catch (reason) {
+      this.questions.delete(id);
+      throw reason;
+    }
+    return answer;
   }
 
   /** Whether the process gave up a message it was handed; it keeps one it has begun on. */
   private async withdraw(process: string, message_uuid: string) {
-    const asked = this.control(process, { subtype: "cancel_async_message", message_uuid });
-    const id = `cancel_async_message-${this.requests}`;
-    const answer = new Promise<boolean>((resolve) => this.withdrawals.set(id, resolve));
-    try {
-      await asked;
-    } catch (reason) {
-      this.withdrawals.delete(id);
-      throw reason;
+    const answer = await this.ask(process, { subtype: "cancel_async_message", message_uuid });
+    return (answer?.response as Json | undefined)?.cancelled === true;
+  }
+
+  /** Going back ends the process, and with it all that it still does. */
+  private refuseAtWork() {
+    const { busy, background, loading, waitsElsewhere, queued } = this.snapshot;
+    const atWork = busy || this.turn || background > 0 || loading || waitsElsewhere || queued.length > 0;
+    if (atWork || this.switching || this.leaving || this.closed || this.isElsewhere()) {
+      throw new Error(t("Sohbet şu an çalışıyor. Bitince geri alabilirsin."));
     }
-    return answer;
+  }
+
+  /** The messages that can be gone back to, the latest first. */
+  async earlier(): Promise<Earlier[]> {
+    this.refuseAtWork();
+    if (this.id === null) return [];
+    const points = await api.rewindPoints(this.id);
+    const known = new Map(points.map((point) => [point.uuid, point]));
+    return this.snapshot.items
+      .flatMap((item) => {
+        const point = item.kind === "user" && item.uuid ? known.get(item.uuid) : undefined;
+        if (item.kind !== "user" || !point) return [];
+        return { uuid: point.uuid, text: point.long ?? item.text, at: item.at, before: point.before };
+      })
+      .reverse();
+  }
+
+  /** The process that keeps the files of before; only it can put them back. */
+  private async keeper() {
+    this.refuseAtWork();
+    if (!this.process) {
+      this.prepared = false;
+      await this.prepare();
+    }
+    await this.started();
+    // Much can happen while it starts.
+    this.refuseAtWork();
+    if (!this.process) throw new Error(t("Dosyalar için oturum başlatılamadı."));
+    return this.process;
+  }
+
+  private async rewindFiles(process: string, user_message_id: string, dry_run: boolean) {
+    const answer = await this.ask(process, { subtype: "rewind_files", user_message_id, dry_run });
+    const said = (answer?.response ?? {}) as Json;
+    if (said.canRewind === true) return said;
+    const reason = String(said.error ?? answer?.error ?? t("Oturum kapandı."));
+    throw new Error(
+      reason.startsWith("No file checkpoint")
+        ? t("Bu mesaj için dosya kaydı tutulmamış.")
+        : t("Dosyalar geri alınamıyor: {0}", reason),
+    );
+  }
+
+  /** The files that differ from how they were before the message. */
+  async changedSince({ uuid }: Earlier): Promise<string[]> {
+    const { filesChanged } = await this.rewindFiles(await this.keeper(), uuid, true);
+    return Array.isArray(filesChanged) ? filesChanged.map(String) : [];
+  }
+
+  /** Puts the files, the conversation or both back to how they were before a message. */
+  async rewind({ uuid, before }: Earlier, what: { files: boolean; conversation: boolean }) {
+    const process = what.files ? await this.keeper() : null;
+    this.refuseAtWork();
+    if (!this.snapshot.items.some((item) => item.uuid === uuid)) throw new Error(t("Bu mesaj artık sohbette yok."));
+    // From here on nothing is sent and no process starts.
+    this.switching = true;
+    try {
+      if (process) await this.rewindFiles(process, uuid, false);
+      if (what.conversation) {
+        await this.forget(uuid, before).catch((reason: unknown) => {
+          if (!what.files) throw reason;
+          throw new Error(t("Dosyalar geri alındı, sohbet alınamadı: {0}", explain(reason)));
+        });
+      }
+    } finally {
+      this.switching = false;
+    }
+    await this.deliver();
+  }
+
+  private async forget(uuid: string, before: string | null) {
+    // One that is on its way knows the whole conversation, and could not be stopped yet.
+    await this.started();
+    await this.stopProcess();
+    const items = this.withoutWaiting();
+    const at = items.findIndex((item) => item.uuid === uuid);
+    // What was added elsewhere may have taken its place meanwhile.
+    if (at < 0) throw new Error(t("Bu mesaj artık sohbette yok."));
+    if (before === null) {
+      this.left = this.id;
+      this.id = null;
+      this.readTo = null;
+    }
+    this.upTo = before;
+    this.prepared = false;
+    const kept = items.slice(0, at);
+    const waiting = this.snapshot.items.filter((item) => !items.includes(item));
+    this.set({
+      items: [...kept, ...waiting],
+      turn: null,
+      turnAfter: kept.at(-1)?.key ?? null,
+      contextTokens: null,
+      limit: null,
+      awaitsReply: false,
+    });
+    this.runs.rehome((place) => (kept.some(({ key }) => place.startsWith(`${key}/`)) ? place : null));
   }
 
   /** Takes a message out of the line. Resolves to its text, or null when it is too late. */
