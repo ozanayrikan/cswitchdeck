@@ -48,3 +48,16 @@ const COMMAND_PX = 72;
 /** How far to scroll so that `output` ends above `end`, without its start leaving the view. */
 export const roomFor = (output: { top: number; bottom: number }, end: number) =>
   Math.max(0, Math.min(output.bottom - end, output.top - COMMAND_PX));
+
+type Field = Pick<HTMLTextAreaElement, "scrollHeight" | "scrollTop" | "selectionEnd" | "value"> & {
+  style: { height: string };
+};
+
+/** Makes a text field as tall as its text, up to `most`; past that, what is being written stays in view. */
+export function fitText(field: Field, most: number) {
+  const { scrollTop } = field;
+  // Measuring takes the field back to its start.
+  field.style.height = "auto";
+  field.style.height = `${Math.min(field.scrollHeight, most)}px`;
+  field.scrollTop = field.selectionEnd === field.value.length ? field.scrollHeight : scrollTop;
+}

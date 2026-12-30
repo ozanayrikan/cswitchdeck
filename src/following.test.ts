@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { placeOf, roomFor, staysAtEnd, wantsUp } from "./following";
+import { fitText, placeOf, roomFor, staysAtEnd, wantsUp } from "./following";
 
 const at = (scrollTop: number, scrollHeight = 1000) =>
   placeOf({ scrollTop, scrollHeight, clientHeight: 400 });
@@ -49,4 +49,31 @@ it("knows a wish to go up before the view has moved", () => {
   expect([{ deltaY: -1 }, { deltaY: 0 }, { deltaY: 3 }].map(wantsUp)).toEqual([true, false, false]);
   const key = (key: string, shiftKey = false) => wantsUp({ key, shiftKey });
   expect([key("PageUp"), key(" ", true), key(" "), key("End")]).toEqual([true, true, false, false]);
+});
+
+it("keeps what is being written in view in a tall text", () => {
+  /** Goes back to its start when its height is measured, as in the browser. */
+  const field = (selectionEnd: number) => ({
+    scrollHeight: 400,
+    scrollTop: 100,
+    selectionEnd,
+    value: "0123456789",
+    style: {
+      shown: "",
+      get height() {
+        return this.shown;
+      },
+      set height(value: string) {
+        this.shown = value;
+        if (value === "auto") made.scrollTop = 0;
+      },
+    },
+  });
+  let made = field(10);
+  fitText(made, 180);
+  expect(made.style.height).toBe("180px");
+  expect(made.scrollTop).toBe(400);
+  made = field(4);
+  fitText(made, 180);
+  expect(made.scrollTop).toBe(100);
 });

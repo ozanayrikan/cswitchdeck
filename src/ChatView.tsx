@@ -9,7 +9,7 @@ import { helpers, latestTurn } from "./conversation";
 import { LiveContext } from "./Live";
 import { FolderContext } from "./FileName";
 import { ownDraft, promptsOf, recallStep } from "./promptHistory";
-import { HANDS_OFF_MS, placeOf, roomFor, staysAtEnd, wantsUp } from "./following";
+import { fitText, HANDS_OFF_MS, placeOf, roomFor, staysAtEnd, wantsUp } from "./following";
 import { ArrowUpIcon, PaperclipIcon, StopIcon } from "./icons";
 import { Messages } from "./Messages";
 import { changeSettings, isSend, useSettings } from "./settings";
@@ -311,10 +311,7 @@ function ChatComposer({ chat, focused, onSend }: Props & { onSend: (text: string
   }, [focused]);
 
   useLayoutEffect(() => {
-    const element = input.current;
-    if (!element) return;
-    element.style.height = "auto";
-    element.style.height = `${Math.min(element.scrollHeight, 180)}px`;
+    if (input.current) fitText(input.current, 180);
   }, [text]);
 
   // The conversation ends above the composer, however tall it grows.
