@@ -41,6 +41,31 @@ it("takes the command after the exclamation mark", () => {
   expect(shellCommand("! ls\r rm")).toBeNull();
 });
 
+it("knows commands without a language by their program", () => {
+  for (const text of [
+    "git push origin v0.1.4",
+    "# önce\ncd a\n\nCI=1 pnpm test",
+    "docker run \\\n  -it a",
+    "ssh admin@example.com cat a.txt",
+    "docker compose exec -T web node a.js",
+  ]) {
+    expect(shellBlock("", text)).toBe(text);
+  }
+  for (const text of [
+    "",
+    "# başlık",
+    "git: 'pus' is not a git command",
+    "git status\nOn branch main",
+    "find the file first",
+    "src/a.ts",
+    "const a = 1",
+    "git push\u202e",
+  ]) {
+    expect(shellBlock("", text), text).toBeNull();
+  }
+  expect(shellBlock("text", "git push")).toBeNull();
+});
+
 it("offers to run shell code only", () => {
   expect(shellBlock("bash", "cd a\nls -la\n")).toBe("cd a\nls -la");
   expect(shellBlock("console", "$ ls\na.txt\n$ pwd")).toBe("ls\npwd");

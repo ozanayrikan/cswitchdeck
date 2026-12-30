@@ -35,10 +35,35 @@ export const mayBePath = (text: string) =>
 
 const SHELLS = new Set(["bash", "sh", "zsh", "shell", "console", "terminal", "shellscript"]);
 
+/** Programs that a line without a language is taken to start; none that also begins a sentence, such as "find". */
+const PROGRAMS = new Set(
+  (
+    "git gh npm npx pnpm yarn bun cargo rustup rustc python python3 pip pip3 pipx uv uvx pytest docker docker-compose " +
+    "kubectl helm terraform brew apt apt-get dnf curl wget ssh scp rsync cd ls mkdir cp mv rm chmod chown grep rg sed awk " +
+    "tar unzip sudo xattr codesign launchctl systemctl journalctl claude cswap"
+  ).split(" "),
+);
+
+/** Whether every line starts a known program, apart from comments and lines that go on. */
+function looksTyped(text: string): boolean {
+  let known = false;
+  let goesOn = false;
+  for (const line of text.split("\n")) {
+    if (!goesOn && /^\s*(#|$)/.test(line)) continue;
+    // Values such as `CI=1` may come first. Output often has a colon after the name.
+    const program = /^\s*(?:[A-Za-z_]\w*=\S*\s+)*([\w-]+)(?=\s|$)/.exec(line)?.[1];
+    if (!goesOn && !PROGRAMS.has(program ?? "")) return false;
+    known = true;
+    goesOn = line.endsWith("\\");
+  }
+  return known;
+}
+
 /** What a block of code would do in a shell; null when it is no shell's. */
 export function shellBlock(language: string, text: string): string | null {
   const marked = shellCommand(text);
-  if (marked || !SHELLS.has(language.toLowerCase())) return marked;
+  if (marked) return marked;
+  if (language ? !SHELLS.has(language.toLowerCase()) : !looksTyped(text)) return null;
   if (!text.trim() || HIDDEN.test(text)) return null;
   const lines = text.trim().split("\n");
   // With prompts, the lines without one are what the commands said.
