@@ -33,9 +33,13 @@ fn extension(bytes: &[u8]) -> Option<&'static str> {
 /// The page knows the inner one by its name, see `pictures.ts`.
 fn private_folder(temp: &Path) -> std::io::Result<PathBuf> {
     let outer = temp.join(format!("cswitchdeck-{}", uuid::Uuid::new_v4()));
-    let mut builder = fs::DirBuilder::new();
+    let builder = fs::DirBuilder::new();
     #[cfg(unix)]
-    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    let builder = {
+        let mut builder = builder;
+        std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+        builder
+    };
     builder.create(&outer)?;
     let folder = outer.join("shiftdeck");
     builder.create(&folder)?;
